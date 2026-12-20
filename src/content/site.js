@@ -55,6 +55,7 @@ export const sitePages = (site, root) => {
       body: `<p>Last updated ${DATE}.</p>
 <p>Some pages may have affiliate links. If you click one and buy or sign up, the company may pay us. You pay the same price.</p>
 <h2>How to spot them</h2><p>Every affiliate link sits in a box labeled "Affiliate link". Boxes labeled "Helpful tool, not an ad" have no payment behind them, and neither do the links in our sources.</p>
+<h2>Our partners now</h2><ul><li>DealCheck, a rental property calculator, on the rent vs buy page.</li></ul>
 <h2>What they never change</h2><ul><li>Calculator results and tax numbers.</li><li>Which official sources we use.</li><li>What we say about a product's limits or costs.</li></ul>
 <h2>Why we use them</h2><p>They help keep the calculators free. You never have to use them.</p>
 <p>We follow the US Federal Trade Commission rules on <a href="https://www.ftc.gov/business-guidance/resources/ftcs-endorsement-guides-what-people-are-asking" rel="noopener">clear disclosure</a>.</p>`,
