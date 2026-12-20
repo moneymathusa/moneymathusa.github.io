@@ -49,7 +49,7 @@ export const PAGES = [
       ['Are tips and overtime tax-free now?', `Not fully. For ${Y}, many workers can deduct up to $25,000 of tips and up to $12,500 of overtime premium pay ($25,000 for couples) on their federal return, with income limits. Social Security and Medicare still apply. This calculator does not include these deductions, so your real federal tax may be lower.`],
       ['My spouse works too. What do I do?', 'This calculator treats the pay you type as the only income in the home. With two incomes, add both salaries together to see the yearly tax for the couple.'],
     ],
-    rel: ['hourly', 'k401', 'car', 'quarterly'], slot: 'budget', src: [FED_SRC.brackets, FED_SRC.es, FED_SRC.p505, FED_SRC.ctc],
+    rel: ['hourly', 'k401', 'car', 'quarterly'], slot: 'budget', src: [FED_SRC.brackets, FED_SRC.ss, FED_SRC.es, FED_SRC.p505, FED_SRC.ctc],
   },
   {
     calc: 'selfemployed', slug: 'self-employment-tax-calculator', nav: 'Self-employed', name: 'Self-employment tax calculator', card: 'Work out 1099 tax on freelance or gig income.',
@@ -79,7 +79,7 @@ export const PAGES = [
       ['Do I get a 1099 for everything?', 'No. You must report all your income, even when a customer or app does not send a form.'],
       ['Is an LLC taxed differently?', 'A one-person LLC normally pays the same tax as a freelancer. The IRS treats it as the same thing unless you choose another tax type.'],
     ],
-    rel: ['quarterly', 'ira', 'paycheck', 'hourly'], slot: 'tax', src: [FED_SRC.es, FED_SRC.brackets, ['IRS: Self-employment tax', 'https://www.irs.gov/businesses/small-businesses-self-employed/self-employment-tax-social-security-and-medicare-taxes']],
+    rel: ['quarterly', 'ira', 'paycheck', 'hourly'], slot: 'tax', src: [FED_SRC.es, FED_SRC.brackets, FED_SRC.ss, ['IRS: Self-employment tax', 'https://www.irs.gov/businesses/small-businesses-self-employed/self-employment-tax-social-security-and-medicare-taxes']],
     limits: ['We assume you have no employees and your business is the kind that qualifies for the QBI deduction. Above the income limit the real deduction depends on your type of work.', 'State tax starts from income before the QBI deduction. A few states allow that deduction, so tax there may be a little lower.', 'City taxes are not included.'],
   },
   {
@@ -107,7 +107,7 @@ export const PAGES = [
       ['What if I miss a due date?', 'Pay as soon as you can. The penalty works like interest and grows each day until you pay, so a late payment is better than none.'],
       ['My income goes up and down. Do I have to pay equal amounts?', 'No. You can pay based on what you earned in each period. This is called the annualized income method, and you show it on Form 2210 when you file.'],
       ['Can I pay everything at once?', `Yes. You can pay the full year by the first due date, ${FED.estDue[0]}.`],
-      ['Can I skip the January payment?', 'Yes, if you file your return and pay all the tax you owe by February 1, 2027.'],
+      ['Can I skip the January payment?', 'Yes, if you file your return and pay all the tax you owe by January 31, 2028.'],
       ['Do states want quarterly payments too?', 'Most states with an income tax do, and many use the same dates. Check your state\'s website, because the minimum amounts are different.'],
     ],
     rel: ['selfemployed', 'paycheck', 'ira', 'fire'], slot: 'tax', src: [FED_SRC.es, FED_SRC.p505, FED_SRC.brackets],
@@ -182,7 +182,7 @@ export const PAGES = [
 <div class="scroll"><table><thead><tr><th scope="col">Income where the limit starts to shrink, and where it ends</th><th scope="col">Single</th><th scope="col">Married together</th></tr></thead><tbody>
 <tr><th scope="row">Roth IRA contribution</th>${['s', 'm'].map((s) => `<td>${FED.rothPhase[s].map(usd).join(' to ')}</td>`).join('')}</tr>
 <tr><th scope="row">Traditional IRA deduction, with a plan at work</th>${['s', 'm'].map((s) => `<td>${FED.iraPlanPhase[s].map(usd).join(' to ')}</td>`).join('')}</tr></tbody></table></div>
-<p>If only your spouse has a plan at work, your deduction shrinks between $242,000 and $252,000 of joint income.</p>
+<p>If only your spouse has a plan at work, your deduction shrinks between ${usd(FED.iraSpousePhase[0])} and ${usd(FED.iraSpousePhase[1])} of joint income.</p>
 <h2>The mistake that makes traditional look worse</h2>
 <p>A traditional IRA only keeps up if the tax you save each year is invested too. Many people spend that refund. Open "More options" and switch that choice to see how much it changes.</p>`,
     examples: [
@@ -317,7 +317,7 @@ export const byCalc = Object.fromEntries(PAGES.map((p) => [p.calc, p]));
    The page then shows it with an "Affiliate link" label and rel="sponsored".
    Until then each spot shows a free official tool, with no paid link. */
 export const SLOTS = {
-  budget: { title: 'Plan what to do with your pay', link: null, free: ['Free: consumer.gov budget worksheet', 'https://consumer.gov/managing-your-money/making-budget', 'A simple worksheet from the US government. You fill it with your take-home pay and your bills.'] },
+  budget: { title: 'Plan what to do with your pay', link: null, free: ['Free: consumer.gov budget worksheet', 'https://consumer.gov/your-money/making-budget', 'A simple worksheet from the US government. You fill it with your take-home pay and your bills.'] },
   tax: { title: 'File and pay your tax', link: null, free: ['Free: IRS Direct Pay', 'https://www.irs.gov/payments/direct-pay-with-bank-account', 'Pay estimated tax from your bank account with no fee.'] },
   debt: { title: 'Get help with debt', link: null, free: ['Free: CFPB guide to credit counseling', 'https://www.consumerfinance.gov/ask-cfpb/what-is-credit-counseling-en-1451/', 'How to find a nonprofit counselor and what to ask.'] },
   invest: { title: 'Learn before you invest', link: null, free: ['Free: Investor.gov tools from the SEC', 'https://www.investor.gov/free-financial-planning-tools', 'Check fees, and check that a broker or adviser is registered.'] },
