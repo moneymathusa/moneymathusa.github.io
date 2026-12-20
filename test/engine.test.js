@@ -1,17 +1,17 @@
 // Checks the engine against numbers printed in official documents.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { STATES, FED, MD_COUNTIES } from '../src/js/data.js';
+import { STATES, FED, MD_COUNTIES, YEAR, stateYearNote } from '../src/js/data.js';
 import { federalTax, childCredit, fica, selfEmploymentTax, qbiDeduction, stateIncomeTax, statePayroll, paycheck, selfEmployed, estimatedPayments, bracketTax } from '../src/js/engine.js';
 
 const near = (a, b, tol = 0.01, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg || ''} got ${a}, expected ${b}`);
 const x = (o) => ({ st: 's', kids: 0, agi: 0, fedTaxable: 0, fedTax: 0, fica: 0, k401: 0, health: 0, earned: 0, ...o });
 
-test('IRS Rev. Proc. 2025-32: tax printed at the start of every 2026 bracket', () => {
+test('IRS Rev. Proc. 2026-35: tax printed at the start of every 2027 bracket', () => {
   const official = {
-    s: [[12400, 1240], [50400, 5800], [105700, 17966], [201775, 41024], [256225, 58448], [640600, 192979.25]],
-    m: [[24800, 2480], [100800, 11600], [211400, 35932], [403550, 82048], [512450, 116896], [768700, 206583.5]],
-    h: [[17700, 1770], [67450, 7740], [105700, 16155], [201750, 39207], [256200, 56631], [640600, 191171]],
+    s: [[12800, 1280], [52025, 5987], [109125, 18549], [208325, 42357], [264550, 60349], [661375, 199237.75]],
+    m: [[25600, 2560], [104050, 11974], [218250, 37098], [416650, 84714], [529100, 120698], [793650, 213290.5]],
+    h: [[18250, 1825], [69650, 7993], [109100, 16672], [208300, 40480], [264550, 58480], [661350, 197360]],
   };
   for (const st in official) for (const [ti, tax] of official[st]) near(federalTax(ti, st), tax, 0.01, `${st} ${ti}`);
 });
@@ -22,12 +22,13 @@ test('IRS Pub. 505 (2026): required annual payment example', () => {
   near(r.now, 64128, 1); near(r.prior, 46839, 1); near(r.required, 46839, 1);
 });
 
-test('IRS Form 1040-ES (2026): self-employment tax worksheet, line by line', () => {
+test('IRS Form 1040-ES: self-employment tax worksheet, line by line, with the 2027 wage base', () => {
   const profit = 100000, wages = 120000;
-  const l3 = profit * .9235, l4 = l3 * .029, l7 = 184500 - wages, l9 = Math.min(l3, l7) * .124;
+  assert.equal(FED.ssBase, 192300); // SSA, Federal Register 2026-21796
+  const l3 = profit * .9235, l4 = l3 * .029, l7 = 192300 - wages, l9 = Math.min(l3, l7) * .124;
   const r = selfEmploymentTax(profit, wages);
   near(r.total, l4 + l9); near(r.half, (l4 + l9) / 2);
-  assert.equal(selfEmploymentTax(50000, 184500).ss, 0);
+  assert.equal(selfEmploymentTax(50000, 192300).ss, 0);
   assert.equal(selfEmploymentTax(433).total, 0); // under $400 of net earnings
   assert.ok(selfEmploymentTax(434).total > 0);
 });
@@ -40,23 +41,24 @@ test('Estimated tax: $1,000 rule and withholding rule', () => {
 
 test('Social Security and Medicare', () => {
   near(fica(60000).total, 60000 * .0765);
-  near(fica(184500).ss, 11439); near(fica(300000).ss, 11439);
+  near(fica(192300).ss, 11922.6); near(fica(300000).ss, 11922.6);
   near(fica(250000).med, 250000 * .0145 + 50000 * .009);
 });
 
 test('Child tax credit phase-out', () => {
-  assert.equal(childCredit(2, 100000, 's'), 4400);
-  assert.equal(childCredit(1, 210000, 's'), 1700);
-  assert.equal(childCredit(1, 200001, 's'), 2150);
+  assert.equal(childCredit(2, 100000, 's'), 4600);
+  assert.equal(childCredit(1, 210000, 's'), 1800);
+  assert.equal(childCredit(1, 200001, 's'), 2250);
   assert.equal(childCredit(1, 300000, 's'), 0);
 });
 
-test('Business income deduction: cap, phase-out and $400 minimum', () => {
+test('Business income deduction: cap, phase-out and $415 minimum (2027)', () => {
   near(qbiDeduction(50000, 100000, 's'), 10000);
   near(qbiDeduction(50000, 20000, 's'), 4000);
-  near(qbiDeduction(1000, 30000, 's'), 400);
-  near(qbiDeduction(200000, 239250, 's'), 20000);
-  near(qbiDeduction(200000, 400000, 's'), 400);
+  near(qbiDeduction(1100, 30000, 's'), 415);
+  near(qbiDeduction(1000, 30000, 's'), 200); // under $1,030 of income: no minimum
+  near(qbiDeduction(200000, 245800, 's'), 20000); // halfway through the phase-out
+  near(qbiDeduction(200000, 400000, 's'), 415);
 });
 
 test('State examples printed in official documents', () => {
@@ -101,7 +103,7 @@ test('New York recapture matches the printed base amounts', () => {
 });
 
 test('State payroll items and caps', () => {
-  near(statePayroll('NY', 200000)[0].amount, 411.91);
+  near(statePayroll('NY', 200000)[0].amount, 451.81); // NY DFS 2027 decision
   near(statePayroll('NJ', 44800)[0].amount, 190.4);
   near(statePayroll('NJ', 300000)[1].amount, 325.09); near(statePayroll('NJ', 300000)[2].amount, 393.53);
   near(statePayroll('RI', 150000)[0].amount, 1100);
@@ -149,4 +151,15 @@ test('Self-employed total adds up', () => {
   near(r.agi, 80000 - r.se.half);
   near(r.fedTaxable, (r.agi - FED.std.s) * .8, 0.01); // 20% deduction is capped by taxable income here
   near(selfEmployed({ profit: 300000 }).addMed, (300000 * .9235 - 200000) * .009);
+});
+
+test('2027 limits from IRS Notice 2026-66 and the year shown for each state', () => {
+  assert.equal(YEAR, 2027);
+  assert.deepEqual([FED.k401, FED.k401Catch50, FED.k401Catch60, FED.ira, FED.iraCatch50], [25500, 8500, 11750, 7500, 1100]);
+  assert.deepEqual(FED.std, { s: 16600, m: 33200, h: 24925 });
+  assert.equal(stateYearNote('TX'), '');
+  assert.equal(stateYearNote('MS'), '');
+  assert.match(stateYearNote('NC'), /2026 numbers/);
+  assert.match(stateYearNote('NJ'), /payroll charges use 2026 rates/);
+  near(statePayroll('WA', 300000)[0].amount, 192300 * .008484);
 });

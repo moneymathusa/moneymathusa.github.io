@@ -23,15 +23,15 @@ test('debt payoff: one debt matches the loan formula, avalanche never costs more
 test('401(k): match and IRS limit', () => {
   const { r } = run('k401', { age: 66, retire: 67, salary: 100000, bal: 0, rate: 6, match: 50, upto: 6, ret: 0 });
   near(r.own, 6000); near(r.emp, 3000); near(r.bal, 9000);
-  near(run('k401', { age: 30, retire: 31, salary: 500000, rate: 50, bal: 0, match: 0, ret: 0 }).r.bal, 24500);
-  near(run('k401', { age: 61, retire: 62, salary: 500000, rate: 50, bal: 0, match: 0, ret: 0 }).r.bal, 35750);
+  near(run('k401', { age: 30, retire: 31, salary: 500000, rate: 50, bal: 0, match: 0, ret: 0 }).r.bal, 25500); // IRS Notice 2026-66
+  near(run('k401', { age: 61, retire: 62, salary: 500000, rate: 50, bal: 0, match: 0, ret: 0 }).r.bal, 37250); // $25,500 + $11,750 at ages 60-63
 });
 
 test('IRA: equal tax rates and no side account drag give equal results', () => {
   const { r } = run('ira', { income: 70000, plan: 'n', later: 22, ret: 0 });
   near(r.now, .22, 1e-9); near(r.rothEnd, r.tradEnd, .01);
-  assert.equal(run('ira', { income: 170000 }).r.roth, 0);
-  assert.equal(run('ira', { income: 86000 }).r.ded, .5);
+  assert.equal(run('ira', { income: 175000 }).r.roth, 0);
+  assert.equal(run('ira', { income: 88000 }).r.ded, .5);
 });
 
 test('FIRE number and time', () => {
