@@ -2,7 +2,7 @@
 import { mkdirSync, writeFileSync, rmSync, cpSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { createHash } from 'node:crypto';
-import { STATES, FED, FED_SRC, YEAR, CHECKED } from './src/js/data.js';
+import { STATES, FED, FED_SRC, YEAR, CHECKED, stateYearNote } from './src/js/data.js';
 import { paycheck } from './src/js/engine.js';
 import { CALCS, run, fieldHtml, usd, pct } from './src/js/calcs.js';
 import { PAGES, SLOTS, byCalc } from './src/content/calculators.js';
@@ -125,7 +125,7 @@ const poss = (n) => n + (n.endsWith('s') ? '\'' : '\'s');
 function rateSection(c, S) {
   if (S.none) {
     const pay = S.pay ? `<p>These state charges still come out of your pay:</p>${tbl(['Charge', 'Rate', 'On pay up to'], S.pay.map(([l, r, b]) => [l, pct(r, 3).replace(/0+%$/, '%'), b ? usd(b) : 'No limit']))}` : '';
-    return `<h2>${S.name} tax on pay in ${YEAR}</h2><p>The state income tax rate on wages is 0%.</p>${pay}`;
+    return `<h2>${S.name} tax on pay in ${S.pay ? S.payYr : YEAR}</h2><p>The state income tax rate on wages is 0%.</p>${pay}`;
   }
   const range = (br, i) => (br[i + 1] ? `${usd(br[i][0])} to ${usd(br[i + 1][0])}` : br[i][0] ? `Over ${usd(br[i][0])}` : 'All taxable income');
   let rates;
@@ -147,9 +147,9 @@ function rateSection(c, S) {
   if (S.dep) rows.push(['Exemption for each child', usd(S.dep), usd(S.dep)]);
   if (S.credit) rows.push(['Tax credit', usd(S.credit.s), usd(S.credit.m)]);
   if (S.depCredit) rows.push(['Tax credit for each child', usd(S.depCredit), usd(S.depCredit)]);
-  return `<h2>${S.name} income tax rates ${YEAR}</h2>${rates}
+  return `<h2>${S.name} income tax rates ${S.yr}</h2>${S.yr < YEAR ? `<p class="note">${S.name} had not published all of its ${YEAR} income tax numbers when we last checked on ${CHECKED}. These are its ${S.yr} rates, and the calculator uses them. We will update this page when the new numbers are out.</p>` : ''}${rates}
 ${rows.length ? `<h3>What lowers your ${S.name} tax</h3>${tbl(['', 'Single', 'Married, filing together'], rows)}` : ''}
-${S.pay ? `<h3>Other ${S.name} charges on your pay</h3>${tbl(['Charge', 'Rate', 'Limit'], S.pay.map(([l, r, b, m]) => [l, p2(r), m ? `${usd(m)} a year` : b ? `On pay up to ${usd(b)}` : 'No limit']))}` : ''}`;
+${S.pay ? `<h3>Other ${S.name} charges on your pay${S.payYr < YEAR ? ` (${S.payYr} rates)` : ''}</h3>${tbl(['Charge', 'Rate', 'Limit'], S.pay.map(([l, r, b, m]) => [l, p2(r), m ? `${usd(m)} a year` : b ? `On pay up to ${usd(b)}` : 'No limit']))}` : ''}`;
 }
 
 function stateExamples(c, S) {
@@ -200,7 +200,7 @@ ${tbl(['State', 'State tax and charges', 'Take-home pay'], near.map(({ k, r }) =
 ${partner('budget')}
 ${faq(q)}
 ${limits([...(S.limit ? [S.limit] : []), 'Tips, overtime and senior deductions on the federal return are not included. Your real federal tax may be lower.'])}
-${sources([...S.src, FED_SRC.brackets, FED_SRC.es])}
+${sources([...S.src, FED_SRC.brackets, FED_SRC.ss, FED_SRC.es])}
 ${related(['hourly', 'quarterly', 'k401', 'car'])}
 <h2>Other states</h2>${stateGrid()}
 </div>`,
