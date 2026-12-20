@@ -16,7 +16,7 @@ rmSync(OUT, { recursive: true, force: true });
 mkdirSync(join(OUT, 'assets'), { recursive: true });
 for (const f of ['data', 'engine', 'calcs', 'app']) cpSync(`src/js/${f}.js`, `${OUT}/assets/${f}.js`);
 cpSync('src/site.css', `${OUT}/assets/site.css`);
-cpSync('src/favicon.svg', `${OUT}/favicon.svg`);
+for (const f of ['favicon.svg', 'og.png', 'apple-touch-icon.png']) cpSync(`src/${f}`, `${OUT}/${f}`);
 writeFileSync(`${OUT}/.nojekyll`, '');
 const ver = createHash('sha1').update(readFileSync('src/site.css')).digest('hex').slice(0, 8);
 
@@ -26,12 +26,45 @@ const all = Object.entries(STATES).sort((a, b) => a[1].name.localeCompare(b[1].n
 const stateUrl = (c) => `${root}/paycheck-calculator/${STATES[c].slug}/`;
 const urls = [];
 
-function page({ path, title, desc, main, crumbs = [], ld = [], script = false, noindex = false, cls = '' }) {
+/* ---------- Icons (simple line drawings, 24x24) ---------- */
+const ico = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICONS = {
+  paycheck: ico('<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/>'),
+  hourly: ico('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/>'),
+  selfemployed: ico('<rect x="3" y="5" width="18" height="11" rx="1.5"/><path d="M1.5 19h21M9 16v3M15 16v3"/>'),
+  quarterly: ico('<rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M7.5 13.5h2M11 13.5h2M14.5 13.5h2M7.5 17h2"/>'),
+  k401: ico('<path d="M3 17l5.5-5.5 4 4L21 7"/><path d="M15 7h6v6"/>'),
+  ira: ico('<path d="M12 3l8 3v6c0 4.5-3.4 7.8-8 9-4.6-1.2-8-4.5-8-9V6z"/><path d="M8.5 12l2.4 2.4 4.6-4.8"/>'),
+  fire: ico('<path d="M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-3.4 2.7-5.3 3.6-8.3 1.5 1.2 2.2 2.6 2.3 4 1.4-.9 2.4-2.7 2.3-5 2.9 2 4.8 5.5 4.8 9.3 0 3.6-2.6 6.2-6.5 6.2z"/>'),
+  debt: ico('<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 9.5h19M6 15h4"/>'),
+  car: ico('<path d="M3.5 16.5V12l2-5h13l2 5v4.5"/><path d="M3.5 12h17M3.5 16.5h17"/><circle cx="7.5" cy="16.5" r="1.8"/><circle cx="16.5" cy="16.5" r="1.8"/>'),
+  rentbuy: ico('<path d="M3 11l9-7.5 9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/>'),
+};
+const LOGO = (id = 'lg') => `<svg viewBox="0 0 32 32" aria-hidden="true"><clipPath id="${id}"><rect width="32" height="32" rx="7"/></clipPath><g clip-path="url(#${id})"><rect width="32" height="32" fill="#0a3161"/><rect y="21" width="32" height="3.7" fill="#b31942"/><rect y="24.7" width="32" height="3.6" fill="#fff"/><rect y="28.3" width="32" height="3.7" fill="#b31942"/><path fill="#fff" d="M16.0 3.6 L17.79 8.74 L23.23 8.85 L18.89 12.14 L20.47 17.35 L16.0 14.24 L11.53 17.35 L13.11 12.14 L8.77 8.85 L14.21 8.74Z"/></g></svg>`;
+const card = (c) => `<li><a href="${root}/${byCalc[c].slug}/"><span class="ic">${ICONS[c]}</span><b>${byCalc[c].name}</b><span>${byCalc[c].card}</span></a></li>`;
+
+/* Tile map of the 50 states and D.C.: [code, column, row] */
+const TILES = 'AK00 ME100 WI51 VT91 NH101 WA02 ID12 MT22 ND32 MN42 IL52 MI62 NY82 MA92 OR03 NV13 WY23 SD33 IA43 IN53 OH63 PA73 NJ83 CT93 RI103 CA04 UT14 CO24 NE34 MO44 KY54 WV64 VA74 MD84 DE94 AZ15 NM25 KS35 AR45 TN55 NC65 SC75 DC85 OK36 LA46 MS56 AL66 GA76 HI07 TX37 FL87'
+  .split(' ').map((s) => [s.slice(0, 2), +s.slice(2, -1), +s.slice(-1)]);
+const usMap = () => `<nav class="usmap" aria-label="Paycheck calculator by state">${TILES.map(([c, x, y]) => {
+  const S = STATES[c], n = paycheck({ gross: 75000, state: c }).net;
+  return `<a href="${stateUrl(c)}" style="grid-area:${y + 1}/${x + 1}"${S.none ? ' class="no"' : ''} aria-label="${S.name}" title="${S.name}: ${usd(n)} take-home on $75,000">${c}</a>`;
+}).join('')}</nav><p class="legend"><span><i class="no"></i>No state income tax on pay</span><span><i></i>State income tax</span><span>Hover or tap a state to open its calculator.</span></p>`;
+
+function page({ path, title, desc, main, crumbs = [], ld = [], script = false, noindex = false, cls = '', trust = false }) {
   const url = site.url.replace(/\/$/, '') + path;
   if (!noindex) urls.push(url);
+  // The page title and first paragraph go in a blue band at the top.
+  let heroHtml = '', body = main;
+  const m = cls === 'home' ? null : main.match(/^\s*<h1>([\s\S]*?)<\/h1>\s*(<p class="lead">[\s\S]*?<\/p>)?/);
+  if (m) {
+    body = main.slice(m[0].length);
+    const tax = trust !== false;
+    heroHtml = `<div class="hero"><div class="wrap">${crumbs.length ? `<nav class="crumbs" aria-label="Breadcrumb"><a href="${root}/">Home</a>${crumbs.map(([n, p]) => `<a href="${root}${p}">${n}</a>`).join('')}</nav>` : ''}<h1>${m[1]}</h1>${m[2] || ''}${tax ? `<ul class="trust"><li>Updated ${CHECKED}</li><li>${trust === 'money' ? 'Plain-English math' : `Official ${YEAR} IRS and state numbers`}</li><li>Free, no sign-up</li><li>Private: runs in your browser</li></ul>` : ''}</div></div>`;
+  }
   if (crumbs.length) ld.push({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [['Home', '/'], ...crumbs, [title, path]].map(([name, p], i) => ({ '@type': 'ListItem', position: i + 1, name, item: site.url.replace(/\/$/, '') + p })) });
   const html = `<!doctype html>
-<html lang="en">
+<html lang="en-US">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -43,22 +76,31 @@ ${site.googleVerification ? `<meta name="google-site-verification" content="${es
 <meta property="og:type" content="website">
 <meta property="og:url" content="${url}">
 <meta property="og:site_name" content="${esc(site.name)}">
-<meta name="theme-color" content="#0f3d2e">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="${site.url.replace(/\/$/, '')}/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${esc(site.name)}: free US paycheck, tax and savings calculators">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#071f3f">
 <link rel="icon" href="${root}/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="${root}/apple-touch-icon.png">
 <link rel="stylesheet" href="${root}/assets/site.css?v=${ver}">
 ${script ? ['data', 'engine', 'calcs'].map((f) => `<link rel="modulepreload" href="${root}/assets/${f}.js">`).join('\n') + `\n<script type="module" src="${root}/assets/app.js"></script>` : ''}
 ${ld.map((x) => `<script type="application/ld+json">${JSON.stringify(x).replace(/</g, '\\u003c')}</script>`).join('\n')}
 </head>
 <body${cls ? ` class="${cls}"` : ''}>
 <a class="skip" href="#main">Skip to content</a>
-<header class="top"><div class="wrap"><a class="brand" href="${root}/">${esc(site.name)}</a><nav aria-label="Main"><a href="${root}/#calculators">Calculators</a><a href="${root}/paycheck-calculator/#states">States</a><a href="${root}/about/">About</a></nav></div></header>
-<main id="main" class="wrap">
-${crumbs.length ? `<nav class="crumbs" aria-label="Breadcrumb"><a href="${root}/">Home</a>${crumbs.map(([n, p]) => `<a href="${root}${p}">${n}</a>`).join('')}</nav>` : ''}
-${main}
+<header class="top"><div class="wrap"><a class="brand" href="${root}/">${LOGO('lg1')}<span>Money Math <em>USA</em></span></a><nav aria-label="Main"><a href="${root}/paycheck-calculator/">Paycheck</a><a href="${root}/#calculators">Calculators</a><a href="${root}/paycheck-calculator/#states">States</a><a href="${root}/about/">About</a><span class="badge">${YEAR} tax year</span></nav></div></header>
+<div class="stripe" aria-hidden="true"></div>
+${heroHtml}
+<main id="main"${cls === 'home' ? '' : ' class="wrap"'}>
+${body}
 </main>
-<footer><div class="wrap">
+<footer><div class="stripe" aria-hidden="true"></div><div class="wrap">
 <div class="cols"><div><h2>Calculators</h2><ul>${PAGES.map((p) => `<li><a href="${root}/${p.slug}/">${p.name}</a></li>`).join('')}</ul></div>
 <div><h2>Site</h2><ul>${sitePages(site, root).map((p) => `<li><a href="${root}${p.path}">${p.name}</a></li>`).join('')}</ul></div></div>
+<p class="made">${LOGO('lg2')} Free calculators for Americans, updated for ${YEAR}.</p>
 <p>Estimates only, not financial or tax advice. We are not part of the IRS or any government office.</p>
 </div></footer>
 </body>
@@ -93,19 +135,21 @@ function partner(slot) {
   return `<aside class="partner" data-slot="${slot}"><p class="tag">Helpful tool, not an ad</p><h2>${s.title}</h2><p><a href="${s.free[1]}" rel="noopener">${s.free[0]}</a>. ${s.free[2]}</p></aside>`;
 }
 const sources = (list, tax = true) => `<section id="sources"><h2>Sources</h2><ul>${list.map(([t, u]) => `<li><a href="${u}" rel="noopener">${t}</a></li>`).join('')}</ul><p>${tax ? `All tax numbers are for tax year ${YEAR}. ` : ''}Last checked ${CHECKED}.</p></section>`;
-const related = (ids) => `<h2>Related calculators</h2><ul class="cards">${ids.map((c) => `<li><a href="${root}/${byCalc[c].slug}/"><b>${byCalc[c].name}</b><span>${byCalc[c].card}</span></a></li>`).join('')}</ul>`;
+const related = (ids) => `<h2>Related calculators</h2><ul class="cards">${ids.map(card).join('')}</ul>`;
 const limits = (list) => (list.length ? `<h2>What this estimate leaves out</h2><ul>${list.map((l) => `<li>${l}</li>`).join('')}</ul>` : '');
 const stateGrid = () => `<ul class="states">${all.map(([c, s]) => `<li><a href="${stateUrl(c)}">${s.name}</a></li>`).join('')}</ul>`;
 
 /* ---------- Calculator pages ---------- */
+const ORG = { '@type': 'Organization', name: site.name, url: site.url, logo: site.url.replace(/\/$/, '') + '/apple-touch-icon.png', email: site.email };
+const appLd = (name, url, desc) => ({ '@context': 'https://schema.org', '@type': 'WebApplication', name, url: site.url.replace(/\/$/, '') + url, description: desc, applicationCategory: 'FinanceApplication', operatingSystem: 'Any (runs in the browser)', inLanguage: 'en-US', isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, dateModified: site.updated, publisher: ORG });
 for (const p of PAGES) {
   const t = p.table?.();
   page({
-    path: `/${p.slug}/`, title: p.title, desc: p.desc, script: true, ld: [faqLd(p.faq)], crumbs: [],
+    path: `/${p.slug}/`, title: p.title, desc: p.desc, script: true, ld: [appLd(p.name, `/${p.slug}/`, p.desc), faqLd(p.faq)], crumbs: [], trust: p.noTax ? 'money' : true,
     main: `<h1>${p.h1}</h1><p class="lead">${p.lead}</p>
 ${calculator(p.calc)}
 <div class="text">
-${p.calc === 'paycheck' ? `<section id="states"><h2>Pick your state</h2><p>Each state page has its own tax table, salary table and local tax options.</p>${stateGrid()}</section>` : ''}
+${p.calc === 'paycheck' ? `<section id="states"><h2>Pick your state</h2><p>Each state page has its own tax table, salary table and local tax options.</p>${usMap()}${stateGrid()}</section>` : ''}
 ${p.body}
 ${t ? `<h2>${t.title}</h2><p>${t.intro}</p>${tbl(t.heads, t.rows)}` : ''}
 ${examples(p.examples)}
@@ -182,7 +226,7 @@ for (const [c, S] of Object.entries(STATES)) {
   const desc = taxed ? `See your ${YEAR} take-home pay in ${S.name}. A $75,000 salary leaves about ${usd(r75.net)} after federal and state tax. Free, with rates and official sources.`
     : `${S.name} has no state income tax on pay. A $75,000 salary leaves about ${usd(r75.net)} in ${YEAR}. See your own paycheck after federal tax.`;
   page({
-    path, title: `${S.name} Paycheck Calculator ${YEAR}`, desc, script: true, ld: [faqLd(q)], crumbs: [['Paycheck calculator', '/paycheck-calculator/']],
+    path, title: `${S.name} Paycheck Calculator ${YEAR}`, desc, script: true, ld: [appLd(`${S.name} paycheck calculator`, path, desc), faqLd(q)], crumbs: [['Paycheck calculator', '/paycheck-calculator/']], trust: true,
     main: `<h1>${S.name} paycheck calculator ${YEAR}</h1>
 <p class="lead">${taxed ? `See what is left of your pay after federal and ${S.name} tax.` : `${S.name} does not tax your pay. See what is left after federal tax${S.pay ? ' and state payroll charges' : ''}.`}</p>
 ${calculator('paycheck', { state: c })}
@@ -209,20 +253,30 @@ ${related(['hourly', 'quarterly', 'k401', 'car'])}
 
 /* ---------- Home ---------- */
 const groups = [['Pay and tax', ['paycheck', 'hourly', 'selfemployed', 'quarterly']], ['Saving and retirement', ['k401', 'ira', 'fire']], ['Debt and big purchases', ['debt', 'car', 'rentbuy']]];
+const FACT = (icon, b, s) => `<li>${ico(icon)}<span><b>${b}</b>${s}</span></li>`;
 page({
-  path: '/', title: `${site.name}: Free Paycheck, Tax and Savings Tools`, desc: `Free US money calculators for ${YEAR}: paycheck after tax in every state, 1099 tax, debt payoff, 401(k), IRA, rent or buy, car budget and FIRE.`, script: true, cls: 'home',
-  ld: [{ '@context': 'https://schema.org', '@type': 'WebSite', name: site.name, url: site.url }],
-  main: `<section class="intro"><div><h1>Know what your money will do</h1><p class="lead">Ten free calculators for pay, tax, saving and debt in the United States. Every tax number comes from an official ${YEAR} source, and we link to it.</p>
-<div class="go"><label for="go">What is my paycheck after tax in</label><select id="go" data-go><option value="">Choose a state</option>${all.map(([c, s]) => `<option value="${stateUrl(c)}">${s.name}</option>`).join('')}</select></div></div>
-<div class="stub mini"><p class="lab">$75,000 a year, single, ${YEAR}</p>${tbl(['State', 'Take-home'], ['TX', 'FL', 'IL', 'NY', 'CA', 'OR'].map((c) => [`<a href="${stateUrl(c)}">${STATES[c].name}</a>`, usd(paycheck({ gross: 75000, state: c }).net)]))}</div></section>
-<section id="calculators">${groups.map(([t, ids]) => `<h2>${t}</h2><ul class="cards">${ids.map((c) => `<li><a href="${root}/${byCalc[c].slug}/"><b>${byCalc[c].name}</b><span>${byCalc[c].card}</span></a></li>`).join('')}</ul>`).join('')}</section>
-<section><h2>Paycheck calculators by state</h2>${stateGrid()}</section>
-<section class="text"><h2>How we keep the numbers right</h2><p>We read the tax rates from the IRS and each state's tax office. The site's math is tested against examples that the IRS and the states print in their own guides. Each page shows its sources and what the estimate leaves out.</p><p>Your numbers stay on your device. The calculators run in your browser and send nothing to us. <a href="${root}/about/">More about this site</a></p></section>`,
+  path: '/', title: `Free Paycheck Calculator ${YEAR} for All 50 States | ${site.name}`, desc: `Free US money calculators for ${YEAR}: take-home pay after tax in every state, 1099 and quarterly tax, debt payoff, 401(k), IRA, rent or buy, car budget and FIRE.`, script: true, cls: 'home',
+  ld: [{ '@context': 'https://schema.org', '@type': 'WebSite', name: site.name, url: site.url, inLanguage: 'en-US', publisher: ORG }, { '@context': 'https://schema.org', ...ORG }],
+  main: `<div class="home-hero"><div class="wrap"><div><p class="kicker">Updated for the ${YEAR} tax year</p><h1>See your real paycheck, <span>in every state.</span></h1><p class="lead">Ten free calculators for pay, taxes, saving and debt in the United States. Every tax number comes from the IRS or your state, and we show the source.</p>
+<form class="go" action="${root}/paycheck-calculator/" data-goform><label for="go">What is my paycheck after tax in</label><div><select id="go" data-go><option value="">Choose your state</option>${all.map(([c, s]) => `<option value="${stateUrl(c)}">${s.name}</option>`).join('')}</select><button class="btn" type="submit">See my pay</button></div></form>
+<p class="pop"><span>Popular:</span>${[['paycheck', 'Paycheck'], ['hourly', 'Hourly to salary'], ['selfemployed', '1099 tax'], ['k401', '401(k)']].map(([c, n]) => `<a href="${root}/${byCalc[c].slug}/">${n}</a>`).join('')}</p></div>
+<div class="mini"><p class="lab">$75,000 a year, single, ${YEAR}</p>${tbl(['State', 'Take-home'], ['TX', 'FL', 'IL', 'NY', 'CA', 'OR'].map((c) => [`<a href="${stateUrl(c)}">${STATES[c].name}</a>`, usd(paycheck({ gross: 75000, state: c }).net)]))}</div></div></div>
+<div class="facts"><div class="wrap"><ul>
+${FACT('<path d="M12 3l8 3v6c0 4.5-3.4 7.8-8 9-4.6-1.2-8-4.5-8-9V6z"/><path d="M8.5 12l2.4 2.4 4.6-4.8"/>', 'Official numbers', `IRS and state sources for ${YEAR}`)}
+${FACT('<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/>', 'Private', 'Your numbers never leave your device')}
+${FACT('<circle cx="12" cy="12" r="9"/><path d="M9 12.5l2 2 4-4.5"/>', '100% free', 'No sign-up, no email, no catch')}
+${FACT('<path d="M3 20h18M5 20V10l7-6 7 6v10"/><path d="M9 20v-5h6v5"/>', 'All 50 states + D.C.', 'Plus NYC, Yonkers and county taxes')}
+</ul></div></div>
+<div class="wrap">
+<section id="calculators" class="sec">${groups.map(([t, ids]) => `<h2>${t}</h2><ul class="cards">${ids.map(card).join('')}</ul>`).join('')}</section>
+<section class="sec" id="states"><h2>Paycheck calculator by state</h2><p>Pick your state on the map. Dark blue states do not tax your pay.</p>${usMap()}${stateGrid()}</section>
+<section class="text"><h2>How we keep the numbers right</h2><p>We read the tax rates from the IRS and each state's tax office. The site's math is tested against examples that the IRS and the states print in their own guides. Each page shows its sources and what the estimate leaves out.</p><p>Your numbers stay on your device. The calculators run in your browser and send nothing to us. <a href="${root}/about/">More about this site</a></p></section>
+</div>`,
 });
 
 /* ---------- Site pages, 404, sitemap, robots ---------- */
 for (const p of sitePages(site, root)) page({ path: p.path, title: p.title, desc: p.desc, main: `<h1>${p.h1}</h1><div class="text">${p.body}</div>` });
-page({ path: '/404.html', title: 'Page not found', desc: 'This page does not exist.', noindex: true, main: `<h1>We could not find that page</h1><p class="lead">The address may have changed. Try one of these.</p><ul class="cards">${PAGES.map((p) => `<li><a href="${root}/${p.slug}/"><b>${p.name}</b><span>${p.card}</span></a></li>`).join('')}</ul>` });
+page({ path: '/404.html', title: 'Page not found', desc: 'This page does not exist.', noindex: true, main: `<h1>We could not find that page</h1><p class="lead">The address may have changed. Try one of these.</p><ul class="cards">${PAGES.map((p) => card(p.calc)).join('')}</ul>` });
 const day = site.updated;
 writeFileSync(`${OUT}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `<url><loc>${u}</loc><lastmod>${day}</lastmod></url>`).join('\n')}\n</urlset>\n`);
 writeFileSync(`${OUT}/robots.txt`, `User-agent: *\nAllow: /\n\nSitemap: ${site.url.replace(/\/$/, '')}/sitemap.xml\n`);
