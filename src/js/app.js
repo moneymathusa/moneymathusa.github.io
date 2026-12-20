@@ -42,7 +42,3 @@ if (form) {
   out.addEventListener('pointerdown', move);
   out.addEventListener('pointerleave', hide);
 }
-
-// "Choose your state" menus
-document.querySelectorAll('select[data-go]').forEach((s) => s.addEventListener('change', () => { if (s.value) location.href = s.value; }));
-document.querySelectorAll('form[data-goform]').forEach((f) => f.addEventListener('submit', (e) => { const v = f.querySelector('select').value; if (v) { e.preventDefault(); location.href = v; } }));
