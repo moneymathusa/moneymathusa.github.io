@@ -14,7 +14,7 @@ const root = new URL(site.url).pathname.replace(/\/$/, ''); // '' for username.g
 const OUT = 'docs';
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(join(OUT, 'assets'), { recursive: true });
-for (const f of ['data', 'engine', 'calcs', 'app']) cpSync(`src/js/${f}.js`, `${OUT}/assets/${f}.js`);
+for (const f of ['data', 'engine', 'calcs', 'app', 'nav']) cpSync(`src/js/${f}.js`, `${OUT}/assets/${f}.js`);
 cpSync('src/site.css', `${OUT}/assets/site.css`);
 for (const f of ['favicon.svg', 'og.png', 'apple-touch-icon.png']) cpSync(`src/${f}`, `${OUT}/${f}`);
 writeFileSync(`${OUT}/.nojekyll`, '');
@@ -41,6 +41,7 @@ const ICONS = {
   rentbuy: ico('<path d="M3 11l9-7.5 9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/>'),
 };
 const LOGO = (id = 'lg') => `<svg viewBox="0 0 32 32" aria-hidden="true"><clipPath id="${id}"><rect width="32" height="32" rx="7"/></clipPath><g clip-path="url(#${id})"><rect width="32" height="32" fill="#0a3161"/><rect y="21" width="32" height="3.7" fill="#b31942"/><rect y="24.7" width="32" height="3.6" fill="#fff"/><rect y="28.3" width="32" height="3.7" fill="#b31942"/><path fill="#fff" d="M16.0 3.6 L17.79 8.74 L23.23 8.85 L18.89 12.14 L20.47 17.35 L16.0 14.24 L11.53 17.35 L13.11 12.14 L8.77 8.85 L14.21 8.74Z"/></g></svg>`;
+const GROUPS = [['Pay and tax', ['paycheck', 'hourly', 'selfemployed', 'quarterly']], ['Saving and retirement', ['k401', 'ira', 'fire']], ['Debt and big purchases', ['debt', 'car', 'rentbuy']]];
 const card = (c) => `<li><a href="${root}/${byCalc[c].slug}/"><span class="ic">${ICONS[c]}</span><b>${byCalc[c].name}</b><span>${byCalc[c].card}</span></a></li>`;
 
 /* Tile map of the 50 states and D.C.: [code, column, row] */
@@ -86,12 +87,19 @@ ${site.googleVerification ? `<meta name="google-site-verification" content="${es
 <link rel="icon" href="${root}/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="${root}/apple-touch-icon.png">
 <link rel="stylesheet" href="${root}/assets/site.css?v=${ver}">
+<script type="module" src="${root}/assets/nav.js"></script>
 ${script ? ['data', 'engine', 'calcs'].map((f) => `<link rel="modulepreload" href="${root}/assets/${f}.js">`).join('\n') + `\n<script type="module" src="${root}/assets/app.js"></script>` : ''}
 ${ld.map((x) => `<script type="application/ld+json">${JSON.stringify(x).replace(/</g, '\\u003c')}</script>`).join('\n')}
 </head>
 <body${cls ? ` class="${cls}"` : ''}>
 <a class="skip" href="#main">Skip to content</a>
-<header class="top"><div class="wrap"><a class="brand" href="${root}/">${LOGO('lg1')}<span>Money Math <em>USA</em></span></a><nav aria-label="Main"><a href="${root}/paycheck-calculator/">Paycheck</a><a href="${root}/#calculators">Calculators</a><a href="${root}/paycheck-calculator/#states">States</a><a href="${root}/about/">About</a><span class="badge">${YEAR} tax year</span></nav></div></header>
+<header class="top"><div class="wrap"><a class="brand" href="${root}/">${LOGO('lg1')}<span>Money Math <em>USA</em></span></a>
+<button class="burger" type="button" aria-expanded="false" aria-controls="menu"><span aria-hidden="true">☰</span> Menu</button>
+<nav id="menu" class="menu" aria-label="Main">
+<details class="dd"><summary>Calculators</summary><div class="panel cols3">${GROUPS.map(([g, ids]) => `<div><p class="ph">${g}</p><ul>${ids.map((c) => `<li><a href="${root}/${byCalc[c].slug}/"><span class="ic">${ICONS[c]}</span>${byCalc[c].nav}</a></li>`).join('')}</ul></div>`).join('')}</div></details>
+<details class="dd"><summary>Paycheck by state</summary><div class="panel"><label for="nav-st">Choose your state</label><select id="nav-st" data-go><option value="">Choose a state</option>${all.map(([c, s]) => `<option value="${stateUrl(c)}">${s.name}</option>`).join('')}</select><p class="ph">Most popular</p><ul class="pills">${['CA', 'TX', 'FL', 'NY', 'PA', 'IL', 'OH', 'GA'].map((c) => `<li><a href="${stateUrl(c)}">${STATES[c].name}</a></li>`).join('')}</ul><a class="more" href="${root}/paycheck-calculator/#states">See all 50 states on a map →</a></div></details>
+<a href="${root}/about/">About</a>
+</nav></div></header>
 <div class="stripe" aria-hidden="true"></div>
 ${heroHtml}
 <main id="main"${cls === 'home' ? '' : ' class="wrap"'}>
@@ -252,15 +260,13 @@ ${related(['hourly', 'quarterly', 'k401', 'car'])}
 }
 
 /* ---------- Home ---------- */
-const groups = [['Pay and tax', ['paycheck', 'hourly', 'selfemployed', 'quarterly']], ['Saving and retirement', ['k401', 'ira', 'fire']], ['Debt and big purchases', ['debt', 'car', 'rentbuy']]];
 const FACT = (icon, b, s) => `<li>${ico(icon)}<span><b>${b}</b>${s}</span></li>`;
 page({
   path: '/', title: `Free Paycheck Calculator ${YEAR} for All 50 States | ${site.name}`, desc: `Free US money calculators for ${YEAR}: take-home pay after tax in every state, 1099 and quarterly tax, debt payoff, 401(k), IRA, rent or buy, car budget and FIRE.`, script: true, cls: 'home',
   ld: [{ '@context': 'https://schema.org', '@type': 'WebSite', name: site.name, url: site.url, inLanguage: 'en-US', publisher: ORG }, { '@context': 'https://schema.org', ...ORG }],
   main: `<div class="home-hero"><div class="wrap"><div><p class="kicker">Updated for the ${YEAR} tax year</p><h1>See your real paycheck, <span>in every state.</span></h1><p class="lead">Ten free calculators for pay, taxes, saving and debt in the United States. Every tax number comes from the IRS or your state, and we show the source.</p>
 <form class="go" action="${root}/paycheck-calculator/" data-goform><label for="go">What is my paycheck after tax in</label><div><select id="go" data-go><option value="">Choose your state</option>${all.map(([c, s]) => `<option value="${stateUrl(c)}">${s.name}</option>`).join('')}</select><button class="btn" type="submit">See my pay</button></div></form>
-<p class="pop"><span>Popular:</span>${[['paycheck', 'Paycheck'], ['hourly', 'Hourly to salary'], ['selfemployed', '1099 tax'], ['k401', '401(k)']].map(([c, n]) => `<a href="${root}/${byCalc[c].slug}/">${n}</a>`).join('')}</p></div>
-<div class="mini"><p class="lab">$75,000 a year, single, ${YEAR}</p>${tbl(['State', 'Take-home'], ['TX', 'FL', 'IL', 'NY', 'CA', 'OR'].map((c) => [`<a href="${stateUrl(c)}">${STATES[c].name}</a>`, usd(paycheck({ gross: 75000, state: c }).net)]))}</div></div></div>
+<p class="pop"><span>Popular:</span>${[['paycheck', 'Paycheck'], ['hourly', 'Hourly to salary'], ['selfemployed', '1099 tax'], ['k401', '401(k)']].map(([c, n]) => `<a href="${root}/${byCalc[c].slug}/">${n}</a>`).join('')}</p></div></div></div>
 <div class="facts"><div class="wrap"><ul>
 ${FACT('<path d="M12 3l8 3v6c0 4.5-3.4 7.8-8 9-4.6-1.2-8-4.5-8-9V6z"/><path d="M8.5 12l2.4 2.4 4.6-4.8"/>', 'Official numbers', `IRS and state sources for ${YEAR}`)}
 ${FACT('<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/>', 'Private', 'Your numbers never leave your device')}
@@ -268,8 +274,8 @@ ${FACT('<circle cx="12" cy="12" r="9"/><path d="M9 12.5l2 2 4-4.5"/>', '100% fre
 ${FACT('<path d="M3 20h18M5 20V10l7-6 7 6v10"/><path d="M9 20v-5h6v5"/>', 'All 50 states + D.C.', 'Plus NYC, Yonkers and county taxes')}
 </ul></div></div>
 <div class="wrap">
-<section id="calculators" class="sec">${groups.map(([t, ids]) => `<h2>${t}</h2><ul class="cards">${ids.map(card).join('')}</ul>`).join('')}</section>
-<section class="sec" id="states"><h2>Paycheck calculator by state</h2><p>Pick your state on the map. Dark blue states do not tax your pay.</p>${usMap()}${stateGrid()}</section>
+<section id="calculators" class="sec">${GROUPS.map(([t, ids]) => `<h2>${t}</h2><ul class="cards">${ids.map(card).join('')}</ul>`).join('')}</section>
+<section class="sec" id="states"><h2>Paycheck calculator by state</h2><p>Tap your state. Dark blue states do not tax your pay.</p>${usMap()}</section>
 <section class="text"><h2>How we keep the numbers right</h2><p>We read the tax rates from the IRS and each state's tax office. The site's math is tested against examples that the IRS and the states print in their own guides. Each page shows its sources and what the estimate leaves out.</p><p>Your numbers stay on your device. The calculators run in your browser and send nothing to us. <a href="${root}/about/">More about this site</a></p></section>
 </div>`,
 });
