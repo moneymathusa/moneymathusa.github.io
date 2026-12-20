@@ -1,5 +1,5 @@
 // Builds the whole site into docs/. Run: node build.js
-import { mkdirSync, writeFileSync, rmSync, cpSync, readFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, rmSync, cpSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { STATES, FED, FED_SRC, YEAR, CHECKED, stateYearNote } from './src/js/data.js';
@@ -16,6 +16,8 @@ rmSync(OUT, { recursive: true, force: true });
 mkdirSync(join(OUT, 'assets'), { recursive: true });
 for (const f of ['data', 'engine', 'calcs', 'app', 'nav']) cpSync(`src/js/${f}.js`, `${OUT}/assets/${f}.js`);
 cpSync('src/site.css', `${OUT}/assets/site.css`);
+// IndexNow key: lets Bing, Yahoo and DuckDuckGo know when pages change.
+for (const f of readdirSync('src').filter((n) => /^[0-9a-f]{32}\.txt$/.test(n))) cpSync(`src/${f}`, `${OUT}/${f}`);
 for (const f of ['favicon.svg', 'og.png', 'apple-touch-icon.png']) cpSync(`src/${f}`, `${OUT}/${f}`);
 writeFileSync(`${OUT}/.nojekyll`, '');
 const ver = createHash('sha1').update(readFileSync('src/site.css')).digest('hex').slice(0, 8);
@@ -263,7 +265,7 @@ ${related(['hourly', 'quarterly', 'k401', 'car'])}
 const FACT = (icon, b, s) => `<li>${ico(icon)}<span><b>${b}</b>${s}</span></li>`;
 page({
   path: '/', title: `Free Paycheck Calculator ${YEAR} for All 50 States | ${site.name}`, desc: `Free US money calculators for ${YEAR}: take-home pay after tax in every state, 1099 and quarterly tax, debt payoff, 401(k), IRA, rent or buy, car budget and FIRE.`, script: true, cls: 'home',
-  ld: [{ '@context': 'https://schema.org', '@type': 'WebSite', name: site.name, url: site.url, inLanguage: 'en-US', publisher: ORG }, { '@context': 'https://schema.org', ...ORG }],
+  ld: [{ '@context': 'https://schema.org', '@type': 'WebSite', name: site.name, alternateName: ['MoneyMathUSA', 'Money Math'], url: site.url, inLanguage: 'en-US', publisher: ORG }, { '@context': 'https://schema.org', ...ORG }],
   main: `<div class="home-hero"><div class="wrap"><div><p class="kicker">Updated for the ${YEAR} tax year</p><h1>See your real paycheck, <span>in every state.</span></h1><p class="lead">Ten free calculators for pay, taxes, saving and debt in the United States. Every tax number comes from the IRS or your state, and we show the source.</p>
 <form class="go" action="${root}/paycheck-calculator/" data-goform><label for="go">What is my paycheck after tax in</label><div><select id="go" data-go><option value="">Choose your state</option>${all.map(([c, s]) => `<option value="${stateUrl(c)}">${s.name}</option>`).join('')}</select><button class="btn" type="submit">See my pay</button></div></form>
 <p class="pop"><span>Popular:</span>${[['paycheck', 'Paycheck'], ['hourly', 'Hourly to salary'], ['selfemployed', '1099 tax'], ['k401', '401(k)']].map(([c, n]) => `<a href="${root}/${byCalc[c].slug}/">${n}</a>`).join('')}</p></div></div></div>
