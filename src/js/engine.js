@@ -31,7 +31,7 @@ export function fica(wages) {
   return { ss, med, total: ss + med };
 }
 
-/** Self-employment tax, following the 2026 Form 1040-ES worksheet. */
+/** Self-employment tax, following the Form 1040-ES worksheet. */
 export function selfEmploymentTax(profit, wages = 0) {
   const net = max0(profit) * FED.seFactor;
   if (net < FED.seFloor) return { net, ss: 0, med: 0, total: 0, half: 0 };

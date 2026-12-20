@@ -1,34 +1,38 @@
 // Tax numbers for ONE tax year. Every number comes from the official source in `src`.
 // Each January: check every number against its source, change it here, run the tests, rebuild.
 // s = single, m = married filing jointly, h = head of household.
-export const YEAR = 2026;
+export const YEAR = 2027;
 export const CHECKED = 'December 20, 2026';
+// States that had not published new numbers keep the year they come from: `yr` for income tax, `payYr` for payroll charges.
+const OLD = 2026;
 
 export const FED = {
   rates: [0.10, 0.12, 0.22, 0.24, 0.32, 0.35, 0.37],
   from: {
-    s: [0, 12400, 50400, 105700, 201775, 256225, 640600],
-    m: [0, 24800, 100800, 211400, 403550, 512450, 768700],
-    h: [0, 17700, 67450, 105700, 201750, 256200, 640600],
+    s: [0, 12800, 52025, 109125, 208325, 264550, 661375],
+    m: [0, 25600, 104050, 218250, 416650, 529100, 793650],
+    h: [0, 18250, 69650, 109100, 208300, 264550, 661350],
   },
-  std: { s: 16100, m: 32200, h: 24150 },
-  ctc: 2200, ctcPhase: { s: 200000, m: 400000, h: 200000 },
-  ssRate: 0.062, ssBase: 184500, medRate: 0.0145,
+  std: { s: 16600, m: 33200, h: 24925 },
+  ctc: 2300, ctcPhase: { s: 200000, m: 400000, h: 200000 },
+  ssRate: 0.062, ssBase: 192300, medRate: 0.0145,
   addMed: 0.009, addMedFrom: { s: 200000, m: 250000, h: 200000 }, addMedWithhold: 200000,
   seFactor: 0.9235, seFloor: 400,
-  qbi: { rate: 0.2, start: { s: 201750, m: 403500, h: 201750 }, end: { s: 276750, m: 553500, h: 276750 }, min: 400, minQbi: 1000 },
-  k401: 24500, k401Catch50: 8000, k401Catch60: 11250,
+  qbi: { rate: 0.2, start: { s: 208300, m: 416600, h: 208300 }, end: { s: 283300, m: 566600, h: 283300 }, min: 415, minQbi: 1030 },
+  k401: 25500, k401Catch50: 8500, k401Catch60: 11750,
   ira: 7500, iraCatch50: 1100,
-  rothPhase: { s: [153000, 168000], m: [242000, 252000], h: [153000, 168000] },
-  iraPlanPhase: { s: [81000, 91000], m: [129000, 149000], h: [81000, 91000] },
-  estDue: ['April 15, 2026', 'June 15, 2026', 'September 15, 2026', 'January 15, 2027'],
+  rothPhase: { s: [158000, 173000], m: [250000, 260000], h: [158000, 173000] },
+  iraPlanPhase: { s: [83000, 93000], m: [133000, 153000], h: [83000, 93000] }, iraSpousePhase: [250000, 260000],
+  // The last date is January 15, 2028 moved past a Saturday and the Martin Luther King Jr. Day holiday, as the IRS does.
+  estDue: ['April 15, 2027', 'June 15, 2027', 'September 15, 2027', 'January 18, 2028'],
 };
 
 export const FED_SRC = {
-  brackets: ['IRS Revenue Procedure 2025-32 (2026 tax rates and standard deduction)', 'https://www.irs.gov/pub/irs-drop/rp-25-32.pdf'],
-  es: ['IRS Form 1040-ES for 2026', 'https://www.irs.gov/pub/irs-pdf/f1040es.pdf'],
-  p505: ['IRS Publication 505 for 2026', 'https://www.irs.gov/pub/irs-pdf/p505.pdf'],
-  retire: ['IRS Notice 2025-67 (2026 retirement plan limits)', 'https://www.irs.gov/pub/irs-drop/n-25-67.pdf'],
+  brackets: ['IRS Revenue Procedure 2026-35 (2027 tax rates, standard deduction, child credit)', 'https://www.irs.gov/pub/irs-drop/rp-26-35.pdf'],
+  es: ['IRS Form 1040-ES (estimated tax rules)', 'https://www.irs.gov/pub/irs-pdf/f1040es.pdf'],
+  p505: ['IRS Publication 505 (withholding and estimated tax)', 'https://www.irs.gov/pub/irs-pdf/p505.pdf'],
+  retire: ['IRS Notice 2026-66 (2027 retirement plan and IRA limits)', 'https://www.irs.gov/pub/irs-drop/n-26-66.pdf'],
+  ss: ['Social Security Administration, 2027 wage base (Federal Register)', 'https://public-inspection.federalregister.gov/2026-21796.pdf'],
   ctc: ['IRS: Child Tax Credit', 'https://www.irs.gov/credits-deductions/individuals/child-tax-credit-and-credit-for-other-dependents'],
 };
 
@@ -52,8 +56,8 @@ export const STATES = {
   AL: { name: 'Alabama', rule: 'AL', br: B([.02, .04, .05], [0, 500, 3000], [0, 1000, 6000], [0, 500, 3000]), ex: T(1500, 3000, 3000), local: 'wage',
     src: [['Alabama Department of Revenue, withholding tax tables, January 2026', 'https://www.revenue.alabama.gov/wp-content/uploads/2026/01/whbooklet_0126.pdf']],
     limit: 'Some Alabama cities and counties take a job tax from pay. Type the rate in the "Local tax" box to include it.' },
-  AK: { name: 'Alaska', none: 1, pay: [['Alaska unemployment insurance', .005, 54200, 0]],
-    src: [['Alaska Department of Labor, 2026 tax rates', 'https://labor.alaska.gov/estax/2026-experience-rates.html']] },
+  AK: { name: 'Alaska', none: 1, payYr: 2027, pay: [['Alaska unemployment insurance', .005, 56900, 0]],
+    src: [['Alaska Department of Labor, 2027 tax rates', 'https://labor.alaska.gov/estax/2027-experience-rates.html']] },
   AZ: { name: 'Arizona', rule: 'AZ', br: flat(.025), std: T(15750, 31500, 23625),
     src: [['Arizona Legislature, 2026 Laws, Chapter 140', 'https://www.azleg.gov/legtext/57leg/2R/laws/0140.pdf'], ['Arizona Department of Revenue', 'https://azdor.gov/']],
     limit: 'Arizona law says the standard deduction is adjusted for inflation. We could not find a published 2026 amount, so we use the base amount written in the law. Your real tax may be a little lower.' },
@@ -64,14 +68,14 @@ export const STATES = {
       [0, 22912, 54314, 85722, 118996, 150394, 768218, 921854, 1536426],
       [0, 22927, 54316, 70018, 86654, 102356, 522385, 626864, 1044771]),
     over: [1000000, .01], std: T(5900, 11800, 11800), credit: T(158, 316, 158), depCredit: 491,
-    pay: [['California SDI', .013, 0, 0]],
+    payYr: 2027, pay: [['California SDI', .014, 0, 0]],
     src: [['California FTB, 2026 tax rate schedules', 'https://www.ftb.ca.gov/forms/2026/2026-540-tax-rate-schedules.pdf'], ['California FTB, Tax News October 2026 (deduction and credits)', 'https://www.ftb.ca.gov/about-ftb/newsroom/tax-news/2026/10.html'], ['California EDD, payroll tax rates', 'https://edd.ca.gov/en/payroll_taxes/rates_and_withholding/']],
     limit: 'California slowly removes the personal credits at high incomes. We do not model that, so tax at high incomes may be shown a little too low.' },
-  CO: { name: 'Colorado', base: 'fed', br: flat(.044), pay: [['Colorado FAMLI (employee half)', .0044, 184500, 0]],
-    src: [['Colorado Department of Revenue, 2026 Form DR 0104EP', 'https://tax.colorado.gov/sites/default/files/documents/DR_0104EP_2026.pdf'], ['Colorado FAMLI, employer premiums', 'https://famli.colorado.gov/employers']],
+  CO: { name: 'Colorado', base: 'fed', br: flat(.044), payYr: 2027, pay: [['Colorado FAMLI (employee half)', .0043, 192300, 0]],
+    src: [['Colorado FAMLI Division, 2027 premium rate notice', 'https://content.govdelivery.com/accounts/CODLE/bulletins/42d3518'], ['Colorado Department of Revenue, 2026 Form DR 0104EP', 'https://tax.colorado.gov/sites/default/files/documents/DR_0104EP_2026.pdf'], ['Colorado FAMLI, employer premiums', 'https://famli.colorado.gov/employers']],
     limit: 'Some Colorado cities charge a small flat monthly job tax. It is not included.' },
   CT: { name: 'Connecticut', rule: 'CT', br: B([.02, .045, .055, .06, .065, .069, .0699], [0, 10000, 50000, 100000, 200000, 250000, 500000], [0, 20000, 100000, 200000, 400000, 500000, 1000000], [0, 16000, 80000, 160000, 320000, 400000, 800000]),
-    pay: [['Connecticut Paid Leave', .005, 184500, 0]],
+    payYr: 2027, pay: [['Connecticut Paid Leave', .005, 192300, 0]],
     src: [['Connecticut DRS, 2026 Form CT-1040ES', 'https://portal.ct.gov/-/media/drs/forms/2025/income/ct1040es-flat0126.pdf'], ['CT Paid Leave, contributions', 'https://www.ctpaidleave.org/how-ct-paid-leave-works/contributions']] },
   DE: { name: 'Delaware', br: B([0, .022, .039, .048, .052, .0555, .066], ...same([0, 2000, 5000, 10000, 20000, 25000, 60000])), std: T(3250, 6500, 3250), credit: T(110, 220, 110), depCredit: 110,
     pay: [['Delaware Paid Leave (employee maximum)', .004, 184500, 0]], local: 'wage',
@@ -95,7 +99,7 @@ export const STATES = {
     limit: 'The small income band taxed at 0% is the last amount Idaho published (tax year 2025). The 2026 amount should change your tax by only a few dollars. Idaho child credits are not included.' },
   IL: { name: 'Illinois', rule: 'IL', br: flat(.0495), ex: T(2925, 5850, 2925), dep: 2925,
     src: [['Illinois Department of Revenue, exemption amount', 'https://tax.illinois.gov/questionsandanswers/answer.851.html']] },
-  IN: { name: 'Indiana', br: flat(.0295), ex: T(1000, 2000, 1000), dep: 2500, local: 'taxable',
+  IN: { name: 'Indiana', yr: 2027, br: flat(.029), ex: T(1000, 2000, 1000), dep: 2500, local: 'taxable',
     src: [['Indiana Department of Revenue, tax rates', 'https://www.in.gov/dor/resources/tax-rates-and-reports/rates-fees-and-penalties/'], ['Indiana DOR, Departmental Notice #1 (county rates)', 'https://secure.in.gov/dor/files/dn01.pdf']],
     limit: 'Every Indiana county has its own income tax. Type your county rate in the "Local tax" box to include it.' },
   IA: { name: 'Iowa', base: 'fed', br: flat(.038), credit: T(40, 80, 80), depCredit: 40,
@@ -117,7 +121,7 @@ export const STATES = {
     src: [['Comptroller of Maryland, 2026 withholding tax facts', 'https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/legal-publications/facts/withholding-tax-facts-2026.pdf']],
     limit: 'Maryland\'s guide gives a $3,400 standard deduction. We use double that for joint and head-of-household filers.' },
   MA: { name: 'Massachusetts', rule: 'MA', br: B([.05, .09], ...same([0, 1107750])), ex: T(4400, 8800, 6800), dep: 1000,
-    pay: [['Massachusetts Paid Leave (employee maximum)', .0046, 184500, 0]],
+    payYr: 2027, pay: [['Massachusetts Paid Leave (employee maximum)', .0046, 192300, 0]],
     src: [['Mass.gov, tax rates', 'https://www.mass.gov/info-details/massachusetts-tax-rates'], ['Mass.gov, personal exemptions', 'https://www.mass.gov/info-details/personal-income-tax-exemptions'], ['Mass.gov, 4% surtax', 'https://www.mass.gov/info-details/massachusetts-4-surtax-on-taxable-income'], ['Mass.gov, Paid Family and Medical Leave rates', 'https://www.mass.gov/info-details/paid-family-and-medical-leave-employer-contribution-rates-and-calculator']] },
   MI: { name: 'Michigan', br: flat(.0425), ex: T(5900, 11800, 5900), dep: 5900, local: 'wage',
     src: [['Michigan Department of Treasury, 2026 withholding information', 'https://www.michigan.gov/taxes/business-taxes/withholding/calendar-year-tax-information']],
@@ -126,8 +130,8 @@ export const STATES = {
     pay: [['Minnesota Paid Leave (employee half)', .0044, 185000, 0]],
     src: [['Minnesota Department of Revenue, rates and brackets', 'https://www.revenue.state.mn.us/minnesota-income-tax-rates-and-brackets'], ['Minnesota Department of Revenue, 2026 deduction and exemption', 'https://www.revenue.state.mn.us/press-release/2025-12-16/minnesota-income-tax-brackets-standard-deduction-and-dependent-exemption'], ['Minnesota Paid Leave, premium rates', 'https://pl.mn.gov/resources/calculators/premium-rate-and-contributions']],
     limit: 'Minnesota\'s own child tax credit is not included.' },
-  MS: { name: 'Mississippi', br: B([0, .04], ...same([0, 10000])), std: T(2300, 4600, 3400), ex: T(6000, 12000, 9500), dep: 1500,
-    src: [['Mississippi Department of Revenue, 2026 withholding tables', 'https://www.dor.ms.gov/sites/default/files/tax-forms/business/89700251revised1.13.2026.pdf']] },
+  MS: { name: 'Mississippi', yr: 2027, br: B([0, .0375], ...same([0, 10000])), std: T(2300, 4600, 3400), ex: T(6000, 12000, 9500), dep: 1500,
+    src: [['Mississippi Department of Revenue, tax rates by year', 'https://www.dor.ms.gov/general-information'], ['Mississippi Department of Revenue, withholding tables (2026 exemptions and deductions)', 'https://www.dor.ms.gov/sites/default/files/tax-forms/business/89700251revised1.13.2026.pdf']] },
   MO: { name: 'Missouri', rule: 'MO', br: B([0, .02, .025, .03, .035, .04, .045, .047], ...same([0, 1348, 2696, 4044, 5392, 6740, 8088, 9436])), std: FED.std, local: 'wage',
     src: [['Missouri Department of Revenue, tax year changes', 'https://dor.mo.gov/taxation/individual/tax-types/income/year-changes/'], ['Missouri law, section 143.171 (federal tax deduction)', 'https://revisor.mo.gov/main/OneSection.aspx?section=143.171']],
     limit: 'Kansas City and St. Louis have their own tax on earnings. Type the rate in the "Local tax" box to include it.' },
@@ -152,8 +156,8 @@ export const STATES = {
       [0, 8500, 11700, 13900, 80650, 215400, 1077550, 5000000, 25000000],
       [0, 17150, 23600, 27900, 161550, 323200, 2155350, 5000000, 25000000],
       [0, 12800, 17650, 20900, 107650, 269300, 1616450, 5000000, 25000000]), std: T(8000, 16050, 11200), dep: 1000, nyc: 1,
-    pay: [['New York Paid Family Leave', .00432, 0, 411.91], ['New York disability insurance', .005, 0, 31.2]],
-    src: [['New York Tax Department, 2026 Form IT-2105-I', 'https://www.tax.ny.gov/pdf/2026/inc/it2105i_2026.pdf'], ['New York Paid Family Leave 2026', 'https://paidfamilyleave.ny.gov/2026'], ['New York Workers\' Compensation Board, disability benefits', 'https://www.wcb.ny.gov/content/main/DisabilityBenefits/employer-disability-benefits.jsp']],
+    payYr: 2027, pay: [['New York Paid Family Leave', .00452, 0, 451.81], ['New York disability insurance', .005, 0, 31.2]],
+    src: [['New York Tax Department, 2026 Form IT-2105-I', 'https://www.tax.ny.gov/pdf/2026/inc/it2105i_2026.pdf'], ['New York DFS, 2027 Paid Family Leave rate decision', 'https://www.dfs.ny.gov/apps-and-licensing/health-insurers/pfl-rate-decision-2027-page'], ['New York Workers\' Compensation Board, disability benefits', 'https://www.wcb.ny.gov/content/main/DisabilityBenefits/employer-disability-benefits.jsp']],
     limit: 'New York\'s small household credit and child credits are not included.' },
   NC: { name: 'North Carolina', br: flat(.0399), std: T(12750, 25500, 19125),
     src: [['NCDOR, standard deduction', 'https://www.ncdor.gov/taxes-forms/individual-income-tax/filing-topics/north-carolina-standard-deduction-or-north-carolina-itemized-deductions'], ['NCDOR, tax rate schedules', 'https://www.ncdor.gov/taxes-forms/individual-income-tax/tax-rate-schedules']],
@@ -189,8 +193,8 @@ export const STATES = {
     limit: 'Your employer may also take up to 0.11% for Vermont\'s child care contribution. It is not included.' },
   VA: { name: 'Virginia', br: B([.02, .03, .05, .0575], ...same([0, 3000, 5000, 17000])), std: T(8750, 17500, 8750), ex: T(930, 1860, 930), dep: 930,
     src: [['Virginia Tax, 2026 Form 760 instructions', 'https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760-instructions.pdf']] },
-  WA: { name: 'Washington', none: 1, pay: [['Washington Paid Leave (employee share)', .00807159, 184500, 0], ['WA Cares Fund', .0058, 0, 0]],
-    src: [['Washington ESD, 2026 Paid Leave premium', 'https://esd.wa.gov/about-us/news-release/2025/paid-family-medical-leave-premium-rate-increases-113-2026'], ['Washington Paid Leave, updates', 'https://paidleave.wa.gov/updates/']] },
+  WA: { name: 'Washington', none: 1, payYr: 2027, pay: [['Washington Paid Leave (employee share)', .008484, 192300, 0], ['WA Cares Fund', .0058, 0, 0]],
+    src: [['Washington ESD, 2027 Paid Leave premium', 'https://esd.wa.gov/about-us/news-release/2026/paid-family-medical-leave-premium-rate-increases-12-2027'], ['Washington Paid Leave, updates', 'https://paidleave.wa.gov/updates/']] },
   WV: { name: 'West Virginia', br: B([.0211, .0281, .0316, .0422, .0458], ...same([0, 10000, 25000, 40000, 60000])), ex: T(2000, 4000, 2000), dep: 2000,
     src: [['West Virginia Tax Division, income tax reduction', 'https://tax.wv.gov/Individuals/Pages/PersonalIncomeTaxReductionBill.aspx']],
     limit: 'Some West Virginia cities charge a small weekly job fee. It is not included.' },
@@ -198,7 +202,19 @@ export const STATES = {
     src: [['Wisconsin Department of Revenue, 2026 Form 1-ES instructions', 'https://www.revenue.wi.gov/TaxForms2026/2026-Form1-ES-Inst.pdf']] },
   WY: { name: 'Wyoming', none: 1, src: [['Wyoming Department of Revenue', 'https://revenue.wyo.gov/']] },
 };
-for (const s of Object.values(STATES)) s.slug ??= s.name.toLowerCase().replace(/[^a-z]+/g, '-');
+for (const s of Object.values(STATES)) {
+  s.slug ??= s.name.toLowerCase().replace(/[^a-z]+/g, '-');
+  s.yr ??= s.none ? YEAR : OLD;
+  if (s.pay) s.payYr ??= OLD;
+}
+
+/** Plain words about any state numbers that are not from YEAR yet. */
+export function stateYearNote(code) {
+  const S = STATES[code], out = [];
+  if (S.yr < YEAR) out.push(`${S.name} had not published all of its ${YEAR} income tax numbers when we last checked (${CHECKED}), so state income tax uses its ${S.yr} numbers.`);
+  if (S.pay && S.payYr < YEAR) out.push(`${S.name} payroll charges use ${S.payYr} rates.`);
+  return out.join(' ');
+}
 
 // Maryland county tax, on Maryland taxable income. A number is a flat rate.
 export const MD_COUNTIES = {

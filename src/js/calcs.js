@@ -1,6 +1,6 @@
 // The 10 calculators. Each has: fields (the form), compute (the math), render (the result HTML).
 // The build uses the same code to write the first result into the page, so pages work before any script runs.
-import { FED, STATES, MD_COUNTIES, YEAR } from './data.js';
+import { FED, STATES, MD_COUNTIES, YEAR, stateYearNote } from './data.js';
 import { paycheck, selfEmployed, estimatedPayments, federalMarginal, fica } from './engine.js';
 
 export const usd = (n) => (n < -0.5 ? '−$' : '$') + Math.abs(Math.round(n)).toLocaleString('en-US');
@@ -137,7 +137,8 @@ export const CALCS = {
       return top(`Take-home pay every ${per}`, usd2(r.net / v.freq), `${usd(r.net)} a year. You keep ${pct(r.gross ? r.net / r.gross : 0)} of your pay.`) + payBar(r)
         + table(['', `Every ${per}`, 'Every year'], payRows(r, 1, [+v.freq, 1]))
         + (r.capped ? note(`Your 401(k) is held at the ${YEAR} limit of ${usd(FED.k401)}.`) : '')
-        + note(`Your next $100 of pay is taxed at ${pct(r.fedRate, 0)} federal income tax, plus Social Security, Medicare and any state tax.`);
+        + note(`Your next $100 of pay is taxed at ${pct(r.fedRate, 0)} federal income tax, plus Social Security, Medicare and any state tax.`)
+        + (stateYearNote(v.state) ? note(stateYearNote(v.state)) : '');
     },
   },
 
