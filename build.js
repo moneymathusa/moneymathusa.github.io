@@ -120,8 +120,7 @@ ${heroHtml}
 ${body}
 </main>
 <footer><div class="stripe" aria-hidden="true"></div><div class="wrap">
-<div class="cols"><div><h2>Calculators</h2><ul>${PAGES.map((p) => `<li><a href="${root}/${p.slug}/">${p.name}</a></li>`).join('')}</ul></div>
-<div><h2>Site</h2><ul>${sitePages(site, root).map((p) => `<li><a href="${root}${p.path}">${p.name}</a></li>`).join('')}</ul></div></div>
+<nav class="flinks" aria-label="Site">${sitePages(site, root).map((p) => `<a href="${root}${p.path}">${p.name}</a>`).join('')}</nav>
 <p class="made">${LOGO('lg2')} Free calculators for Americans, updated for ${YEAR}.</p>
 <p>Estimates only, not financial or tax advice. We are not part of the IRS or any government office.</p>
 </div></footer>
@@ -157,7 +156,20 @@ function partner(slot) {
   return `<aside class="partner" data-slot="${slot}"><p class="tag">Helpful tool, not an ad</p><h2>${s.title}</h2><p><a href="${s.free[1]}" rel="noopener">${s.free[0]}</a>. ${s.free[2]}</p></aside>`;
 }
 const sources = (list, tax = true) => `<details class="box" id="sources"><summary><h2>Sources${tax ? ` (official, tax year ${YEAR})` : ''}</h2></summary><ul>${list.map(([t, u]) => `<li><a href="${u}" rel="noopener">${t}</a></li>`).join('')}</ul><p>${tax ? `All tax numbers are for tax year ${YEAR}. ` : ''}Last checked ${CHECKED}.</p></details>`;
-const related = (ids) => `<h2>Related calculators</h2><ul class="cards">${ids.map(card).join('')}</ul>`;
+const related = (ids) => `<h2>Related calculators</h2><p class="chips">${ids.map((c) => `<a href="${root}/${byCalc[c].slug}/">${byCalc[c].name}</a>`).join('')}</p>`;
+/* Shorter pages: each <h2> section below the calculator becomes a bar that opens on tap.
+   Boxes, the partner spot, the state map and the link lists stay as they are. */
+const KEEP = /^(Related calculators|Other states)$/;
+function fold(html) {
+  const kept = [];
+  const safe = html.replace(/<aside[\s\S]*?<\/aside>|<details class="box"[\s\S]*?<\/details>|<section id="states">[\s\S]*?<\/section>/g, (m) => `\u0000${kept.push(m) - 1}\u0000`);
+  const out = safe.split(/(\u0000\d+\u0000)|(?=<h2>)/).filter(Boolean).map((part) => {
+    const m = part.match(/^<h2>([\s\S]*?)<\/h2>([\s\S]*)$/);
+    if (!m || KEEP.test(m[1])) return part;
+    return `<details class="box"><summary><h2>${m[1]}</h2></summary>${m[2].trim()}</details>\n`;
+  }).join('');
+  return out.replace(/\u0000(\d+)\u0000/g, (_, i) => kept[+i]);
+}
 const limits = (list) => (list.length ? `<details class="box"><summary><h2>What this estimate leaves out</h2></summary><ul>${list.map((l) => `<li>${l}</li>`).join('')}</ul></details>` : '');
 
 /* ---------- Calculator pages ---------- */
@@ -169,7 +181,7 @@ for (const p of PAGES) {
     path: `/${p.slug}/`, title: p.title, desc: p.desc, script: true, ld: [appLd(p.name, `/${p.slug}/`, p.desc), faqLd(p.faq)], crumbs: [], trust: p.noTax ? 'money' : true,
     main: `<h1>${p.h1}</h1><p class="lead">${p.lead}</p>
 ${calculator(p.calc)}
-<div class="text">
+<div class="text">${fold(`
 ${p.calc === 'paycheck' ? `<section id="states"><h2>Pick your state</h2><p>Each state page has its own tax table, salary table and local tax options.</p>${usMap()}</section>` : ''}
 ${p.body}
 ${t ? `<h2>${t.title}</h2><p>${t.intro}</p>${tbl(t.heads, t.rows)}` : ''}
@@ -179,7 +191,7 @@ ${faq(p.faq)}
 ${limits(p.limits || [])}
 ${sources(p.src, !p.noTax)}
 ${related(p.rel)}
-</div>`,
+`)}</div>`,
   });
 }
 
@@ -251,7 +263,7 @@ for (const [c, S] of Object.entries(STATES)) {
     main: `<h1>${S.name} paycheck calculator ${YEAR}</h1>
 <p class="lead">${taxed ? `See what is left of your pay after federal and ${S.name} tax.` : `${S.name} does not tax your pay. See what is left after federal tax${S.pay ? ' and state payroll charges' : ''}.`}</p>
 ${calculator('paycheck', { state: c })}
-<div class="text">
+<div class="text">${fold(`
 <h2>What is different about ${S.name}</h2>
 ${T.note.map((t) => `<p>${t}</p>`).join('')}
 ${rateSection(c, S)}
@@ -268,7 +280,7 @@ ${limits([...(S.limit ? [S.limit] : []), 'Tips, overtime and senior deductions o
 ${sources([...S.src, FED_SRC.brackets, FED_SRC.ss, FED_SRC.es])}
 ${related(['hourly', 'quarterly', 'k401', 'car'])}
 <h2>Other states</h2><p class="chips">${T.near.map((k) => `<a href="${stateUrl(k)}">${STATES[k].name}</a>`).join('')}<a href="${root}/paycheck-calculator/#states">All states on the map</a></p>
-</div>`,
+`)}</div>`,
   });
 }
 
@@ -287,9 +299,9 @@ ${FACT('<circle cx="12" cy="12" r="9"/><path d="M9 12.5l2 2 4-4.5"/>', '100% fre
 ${FACT('<path d="M3 20h18M5 20V10l7-6 7 6v10"/><path d="M9 20v-5h6v5"/>', 'All 50 states + D.C.', 'Plus NYC, Yonkers and county taxes')}
 </ul></div></div>
 <div class="wrap">
-<section id="calculators" class="sec">${GROUPS.map(([t, ids]) => `<h2>${t}</h2><ul class="cards">${ids.map(card).join('')}</ul>`).join('')}</section>
+<section id="calculators" class="sec"><h2>All calculators</h2><ul class="cards mini">${GROUPS.flatMap(([, ids]) => ids).map(card).join('')}</ul></section>
 <section class="sec" id="states"><h2>Paycheck calculator by state</h2><p>Tap your state. Dark blue states do not tax your pay.</p>${usMap()}</section>
-<section class="text"><h2>How we keep the numbers right</h2><p>We read the tax rates from the IRS and each state's tax office. The site's math is tested against examples that the IRS and the states print in their own guides. Each page shows its sources and what the estimate leaves out.</p><p>Your numbers stay on your device. The calculators run in your browser and send nothing to us. <a href="${root}/about/">More about this site</a></p></section>
+<section class="text"><details class="box"><summary><h2>How we keep the numbers right</h2></summary><p>We read the tax rates from the IRS and each state's tax office. The site's math is tested against examples that the IRS and the states print in their own guides. Each page shows its sources and what the estimate leaves out.</p><p>Your numbers stay on your device. The calculators run in your browser and send nothing to us. <a href="${root}/about/">More about this site</a></p></details></section>
 </div>`,
 });
 
