@@ -204,7 +204,8 @@ svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
 .legend { display: flex; flex-wrap: wrap; gap: .4rem 1.25rem; font-size: .92rem; color: var(--soft); margin-bottom: 1rem; }
 .legend i { display: inline-block; width: .9rem; height: .9rem; border-radius: 3px; margin-right: .4rem; vertical-align: -2px; border: 1px solid var(--line); background: var(--panel); }
 .legend i.no { background: var(--navy); border-color: var(--navy); }
-details.box { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); padding: .2rem 1rem; margin: 1.25rem 0; }
+details.box { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); padding: .1rem 1rem; margin: .6rem 0; box-shadow: var(--shadow); }
+details.box[open] { padding-bottom: .75rem; } details.box > summary h2::before { display: none; } details.box > summary:hover h2 { color: var(--red); }
 details.box > summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 1rem; } details.box > summary::-webkit-details-marker { display: none; }
 details.box > summary h2 { margin: .7rem 0; font-size: 1.15rem; } details.box > summary::after { content: "+"; font-size: 1.5rem; font-weight: 700; color: var(--red); } details.box[open] > summary::after { content: "−"; }
 #sources li { overflow-wrap: anywhere; }
@@ -233,7 +234,7 @@ details.box > summary h2 { margin: .7rem 0; font-size: 1.15rem; } details.box > 
 .facts b { display: block; color: var(--ink); font-size: 1rem; }
 .facts svg { width: 2rem; height: 2rem; flex: none; color: var(--red); }
 
-footer { margin-top: 4rem; background: var(--navy2); color: #c9d5ea; padding: 0 0 2.5rem; font-size: .95rem; }
+footer { margin-top: 3rem; background: var(--navy2); color: #c9d5ea; padding: 0 0 2.5rem; font-size: .95rem; }
 footer .stripe { margin-bottom: 1.75rem; }
 footer a { color: #fff; }
 footer h2 { font-size: 1rem; margin: 0 0 .5rem; color: #fff; } footer ul { list-style: none; padding: 0; } footer li { margin: 0; } footer li a { display: inline-block; padding: .3rem 0; text-decoration: none; } footer li a:hover { text-decoration: underline; }
@@ -251,3 +252,8 @@ footer h2 { font-size: 1rem; margin: 0 0 .5rem; color: #fff; } footer ul { list-
 @media (max-width: 380px) { .wrap { padding: 0 .9rem; } form, .stub { padding: 1rem; } .head { margin: -1rem -1rem 1rem; padding: 1rem; } th, td { padding-left: .5rem; } }
 @media print { .top, .stripe, footer, form, .partner, .cards, .states, .usmap, .hero, .home-hero { display: none; } }
 .chips { display: flex; flex-wrap: wrap; gap: .5rem; } .chips a { border: 1px solid var(--line); background: var(--panel); border-radius: 99px; padding: .35rem .9rem; font-weight: 600; text-decoration: none; } .chips a:hover { border-color: var(--red); color: var(--red); }
+.cards.mini { grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.5rem), 1fr)); gap: .6rem; }
+.cards.mini a { grid-template-columns: auto 1fr; align-items: center; padding: .7rem .8rem; }
+.cards.mini .ic { grid-row: auto; width: 2.2rem; height: 2.2rem; } .cards.mini span:not(.ic) { display: none; }
+.flinks { display: flex; flex-wrap: wrap; gap: .3rem 1.4rem; margin-bottom: 1rem; } .flinks a { text-decoration: none; padding: .2rem 0; } .flinks a:hover { text-decoration: underline; }
+footer { padding-bottom: 1.5rem; } footer p { margin: .4rem 0; }
