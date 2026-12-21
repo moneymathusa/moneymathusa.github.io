@@ -63,7 +63,7 @@ const usMap = () => {
     }
     return `<a href="${stateUrl(c)}"${S.none ? ' class="no"' : ''} aria-label="${S.name}"><title>${S.name}: ${usd(n)} take-home on $75,000</title><path d="${g.d}"/>${lab}</a>`;
   }).join('');
-  return `<div class="stage"><svg class="usmap" viewBox="-62 -10 1112 640" role="group" aria-label="Paycheck calculator by state"><g class="shadow" aria-hidden="true">${shadow}</g>${states}</svg></div><p class="legend"><span><i class="no"></i>No state income tax on pay</span><span><i></i>State income tax</span><span>Tap a state to open its calculator.</span></p><p class="credit">Map outlines: us-atlas, from US Census Bureau data.</p>`;
+  return `<div class="stage"><svg class="usmap" viewBox="-62 -10 1112 640" role="group" aria-label="Paycheck calculator by state"><g class="shadow" aria-hidden="true">${shadow}</g>${states}</svg></div><p class="legend"><span><i class="no"></i>No income tax on pay</span><span><i></i>Income tax on pay</span><span class="credit">Map: us-atlas, US Census data</span></p>`;
 };
 
 function page({ path, title, desc, main, crumbs = [], ld = [], script = false, noindex = false, cls = '', trust = false }) {
@@ -182,7 +182,7 @@ for (const p of PAGES) {
     main: `<h1>${p.h1}</h1><p class="lead">${p.lead}</p>
 ${calculator(p.calc)}
 <div class="text">${fold(`
-${p.calc === 'paycheck' ? `<section id="states"><h2>Pick your state</h2><p>Each state page has its own tax table, salary table and local tax options.</p>${usMap()}</section>` : ''}
+${p.calc === 'paycheck' ? `<section id="states"><h2>Pick your state</h2><p>Tap your state on the map. Each state page has its own tax table, salary table and local tax options.</p>${usMap()}</section>` : ''}
 ${p.body}
 ${t ? `<h2>${t.title}</h2><p>${t.intro}</p>${tbl(t.heads, t.rows)}` : ''}
 ${examples(p.examples)}
