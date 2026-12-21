@@ -1,4 +1,5 @@
 // Builds the whole site into docs/. Run: node build.js
+import { GEO } from './src/geo.js';
 import { mkdirSync, writeFileSync, rmSync, cpSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -46,13 +47,24 @@ const LOGO = (id = 'lg') => `<svg viewBox="0 0 32 32" aria-hidden="true"><clipPa
 const GROUPS = [['Pay and tax', ['paycheck', 'hourly', 'selfemployed', 'quarterly']], ['Saving and retirement', ['k401', 'ira', 'fire']], ['Debt and big purchases', ['debt', 'car', 'rentbuy']]];
 const card = (c) => `<li><a href="${root}/${byCalc[c].slug}/"><span class="ic">${ICONS[c]}</span><b>${byCalc[c].name}</b><span>${byCalc[c].card}</span></a></li>`;
 
-/* Tile map of the 50 states and D.C.: [code, column, row] */
-const TILES = 'AK00 ME100 WI51 VT91 NH101 WA02 ID12 MT22 ND32 MN42 IL52 MI62 NY82 MA92 OR03 NV13 WY23 SD33 IA43 IN53 OH63 PA73 NJ83 CT93 RI103 CA04 UT14 CO24 NE34 MO44 KY54 WV64 VA74 MD84 DE94 AZ15 NM25 KS35 AR45 TN55 NC65 SC75 DC85 OK36 LA46 MS56 AL66 GA76 HI07 TX37 FL87'
-  .split(' ').map((s) => [s.slice(0, 2), +s.slice(2, -1), +s.slice(-1)]);
-const usMap = () => `<div class="stage"><nav class="usmap" aria-label="Paycheck calculator by state">${TILES.map(([c, x, y]) => {
-  const S = STATES[c], n = paycheck({ gross: 75000, state: c }).net;
-  return `<a href="${stateUrl(c)}" style="grid-area:${y + 1}/${x + 1}"${S.none ? ' class="no"' : ''} aria-label="${S.name}" title="${S.name}: ${usd(n)} take-home on $75,000">${c}</a>`;
-}).join('')}</nav></div><p class="legend"><span><i class="no"></i>No state income tax on pay</span><span><i></i>State income tax</span><span>Hover or tap a state to open its calculator.</span></p>`;
+/* 3D map of the 50 states and D.C. drawn from real outlines (src/geo.js). */
+const SMALL = ['VT', 'NH', 'MA', 'RI', 'CT', 'NJ', 'DE', 'MD', 'DC'];
+const NUDGE = { FL: [14, 8], LA: [-12, 0], MI: [10, 14], KY: [6, 4], ID: [0, 18], CA: [-8, 6], NY: [6, 0], WV: [-4, 4], VA: [8, 2], HI: [-28, -6], AK: [0, 0] };
+const usMap = () => {
+  const codes = Object.keys(STATES), name = (c) => STATES[c].name;
+  const shadow = codes.map((c) => `<path d="${GEO[name(c)].d}"/>`).join('');
+  const states = codes.map((c) => {
+    const S = STATES[c], g = GEO[S.name], n = paycheck({ gross: 75000, state: c }).net;
+    const small = SMALL.indexOf(c), [dx, dy] = NUDGE[c] || [0, 0];
+    let lab = `<text x="${g.c[0] + dx}" y="${g.c[1] + dy}">${c}</text>`;
+    if (small >= 0) {
+      const y = 150 + small * 38;
+      lab = `<line x1="${g.c[0]}" y1="${g.c[1]}" x2="990" y2="${y}"/><rect class="tag" x="990" y="${y - 14}" width="46" height="28" rx="6"/><text x="1013" y="${y}">${c}</text>`;
+    }
+    return `<a href="${stateUrl(c)}"${S.none ? ' class="no"' : ''} aria-label="${S.name}"><title>${S.name}: ${usd(n)} take-home on $75,000</title><path d="${g.d}"/>${lab}</a>`;
+  }).join('');
+  return `<div class="stage"><svg class="usmap" viewBox="-62 -10 1112 640" role="group" aria-label="Paycheck calculator by state"><g class="shadow" aria-hidden="true">${shadow}</g>${states}</svg></div><p class="legend"><span><i class="no"></i>No state income tax on pay</span><span><i></i>State income tax</span><span>Tap a state to open its calculator.</span></p><p class="credit">Map outlines: us-atlas, from US Census Bureau data.</p>`;
+};
 
 function page({ path, title, desc, main, crumbs = [], ld = [], script = false, noindex = false, cls = '', trust = false }) {
   const url = site.url.replace(/\/$/, '') + path;
