@@ -257,3 +257,6 @@ footer h2 { font-size: 1rem; margin: 0 0 .5rem; color: #fff; } footer ul { list-
 .cards.mini .ic { grid-row: auto; width: 2.2rem; height: 2.2rem; } .cards.mini span:not(.ic) { display: none; }
 .flinks { display: flex; flex-wrap: wrap; gap: .3rem 1.4rem; margin-bottom: 1rem; } .flinks a { text-decoration: none; padding: .2rem 0; } .flinks a:hover { text-decoration: underline; }
 footer { padding-bottom: 1.5rem; } footer p { margin: .4rem 0; }
+.legend { flex-wrap: wrap; align-items: center; gap: .3rem 1.1rem; white-space: nowrap; max-width: 860px; }
+.legend .credit { margin: 0 0 0 auto; font-size: .75rem; }
+@media (max-width: 600px) { .legend { gap: .8rem; font-size: .8rem; } .legend i { width: .75rem; height: .75rem; margin-right: .3rem; } .legend .credit { font-size: .68rem; } }
