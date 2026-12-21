@@ -49,10 +49,10 @@ const card = (c) => `<li><a href="${root}/${byCalc[c].slug}/"><span class="ic">$
 /* Tile map of the 50 states and D.C.: [code, column, row] */
 const TILES = 'AK00 ME100 WI51 VT91 NH101 WA02 ID12 MT22 ND32 MN42 IL52 MI62 NY82 MA92 OR03 NV13 WY23 SD33 IA43 IN53 OH63 PA73 NJ83 CT93 RI103 CA04 UT14 CO24 NE34 MO44 KY54 WV64 VA74 MD84 DE94 AZ15 NM25 KS35 AR45 TN55 NC65 SC75 DC85 OK36 LA46 MS56 AL66 GA76 HI07 TX37 FL87'
   .split(' ').map((s) => [s.slice(0, 2), +s.slice(2, -1), +s.slice(-1)]);
-const usMap = () => `<nav class="usmap" aria-label="Paycheck calculator by state">${TILES.map(([c, x, y]) => {
+const usMap = () => `<div class="stage"><nav class="usmap" aria-label="Paycheck calculator by state">${TILES.map(([c, x, y]) => {
   const S = STATES[c], n = paycheck({ gross: 75000, state: c }).net;
   return `<a href="${stateUrl(c)}" style="grid-area:${y + 1}/${x + 1}"${S.none ? ' class="no"' : ''} aria-label="${S.name}" title="${S.name}: ${usd(n)} take-home on $75,000">${c}</a>`;
-}).join('')}</nav><p class="legend"><span><i class="no"></i>No state income tax on pay</span><span><i></i>State income tax</span><span>Hover or tap a state to open its calculator.</span></p>`;
+}).join('')}</nav></div><p class="legend"><span><i class="no"></i>No state income tax on pay</span><span><i></i>State income tax</span><span>Hover or tap a state to open its calculator.</span></p>`;
 
 function page({ path, title, desc, main, crumbs = [], ld = [], script = false, noindex = false, cls = '', trust = false }) {
   const url = site.url.replace(/\/$/, '') + path;
@@ -99,8 +99,8 @@ ${ld.map((x) => `<script type="application/ld+json">${JSON.stringify(x).replace(
 <button class="burger" type="button" aria-expanded="false" aria-controls="menu"><span aria-hidden="true">☰</span> Menu</button>
 <nav id="menu" class="menu" aria-label="Main">
 <details class="dd"><summary>Calculators</summary><div class="panel cols3">${GROUPS.map(([g, ids]) => `<div><p class="ph">${g}</p><ul>${ids.map((c) => `<li><a href="${root}/${byCalc[c].slug}/"><span class="ic">${ICONS[c]}</span>${byCalc[c].nav}</a></li>`).join('')}</ul></div>`).join('')}</div></details>
-<details class="dd"><summary>Paycheck by state</summary><div class="panel"><label for="nav-st">Choose your state</label><select id="nav-st" data-go><option value="">Choose a state</option>${all.map(([c, s]) => `<option value="${stateUrl(c)}">${s.name}</option>`).join('')}</select><p class="ph">Most popular</p><ul class="pills">${['CA', 'TX', 'FL', 'NY', 'PA', 'IL', 'OH', 'GA'].map((c) => `<li><a href="${stateUrl(c)}">${STATES[c].name}</a></li>`).join('')}</ul><a class="more" href="${root}/paycheck-calculator/#states">See all 50 states on a map →</a></div></details>
-<a href="${root}/about/">About</a>
+<details class="dd"><summary>States</summary><div class="panel wide"><div class="pick"><label for="nav-st">Paycheck calculator for</label><select id="nav-st" data-go><option value="">Choose a state</option>${all.map(([c, s]) => `<option value="${stateUrl(c)}">${s.name}</option>`).join('')}</select></div><p class="ph">All 50 states and D.C. <span class="key"><i></i>No state income tax</span></p><ul class="stlist">${all.map(([c, s]) => `<li><a href="${stateUrl(c)}"${s.none ? ' class="no"' : ''}>${s.name}</a></li>`).join('')}</ul><a class="more" href="${root}/paycheck-calculator/#states">See the map →</a></div></details>
+<details class="dd"><summary>Help</summary><div class="panel"><ul>${sitePages(site, root).map((p) => `<li><a href="${root}${p.path}">${p.name}</a></li>`).join('')}</ul></div></details>
 </nav></div></header>
 <div class="stripe" aria-hidden="true"></div>
 ${heroHtml}
@@ -144,10 +144,9 @@ function partner(slot) {
   if (s.link) return `<aside class="partner" data-slot="${slot}"><p class="tag">Affiliate link</p><h2>${s.title}</h2><p><a href="${esc(s.link.url)}" rel="sponsored nofollow noopener" target="_blank">${s.link.name}</a>. ${s.link.text}</p><p class="fine">We may earn money if you sign up, at no extra cost to you. <a href="${root}/affiliate-disclosure/">How this works</a></p></aside>`;
   return `<aside class="partner" data-slot="${slot}"><p class="tag">Helpful tool, not an ad</p><h2>${s.title}</h2><p><a href="${s.free[1]}" rel="noopener">${s.free[0]}</a>. ${s.free[2]}</p></aside>`;
 }
-const sources = (list, tax = true) => `<section id="sources"><h2>Sources</h2><ul>${list.map(([t, u]) => `<li><a href="${u}" rel="noopener">${t}</a></li>`).join('')}</ul><p>${tax ? `All tax numbers are for tax year ${YEAR}. ` : ''}Last checked ${CHECKED}.</p></section>`;
+const sources = (list, tax = true) => `<details class="box" id="sources"><summary><h2>Sources${tax ? ` (official, tax year ${YEAR})` : ''}</h2></summary><ul>${list.map(([t, u]) => `<li><a href="${u}" rel="noopener">${t}</a></li>`).join('')}</ul><p>${tax ? `All tax numbers are for tax year ${YEAR}. ` : ''}Last checked ${CHECKED}.</p></details>`;
 const related = (ids) => `<h2>Related calculators</h2><ul class="cards">${ids.map(card).join('')}</ul>`;
-const limits = (list) => (list.length ? `<h2>What this estimate leaves out</h2><ul>${list.map((l) => `<li>${l}</li>`).join('')}</ul>` : '');
-const stateGrid = () => `<ul class="states">${all.map(([c, s]) => `<li><a href="${stateUrl(c)}">${s.name}</a></li>`).join('')}</ul>`;
+const limits = (list) => (list.length ? `<details class="box"><summary><h2>What this estimate leaves out</h2></summary><ul>${list.map((l) => `<li>${l}</li>`).join('')}</ul></details>` : '');
 
 /* ---------- Calculator pages ---------- */
 const ORG = { '@type': 'Organization', name: site.name, url: site.url, logo: site.url.replace(/\/$/, '') + '/apple-touch-icon.png', email: site.email };
@@ -159,7 +158,7 @@ for (const p of PAGES) {
     main: `<h1>${p.h1}</h1><p class="lead">${p.lead}</p>
 ${calculator(p.calc)}
 <div class="text">
-${p.calc === 'paycheck' ? `<section id="states"><h2>Pick your state</h2><p>Each state page has its own tax table, salary table and local tax options.</p>${usMap()}${stateGrid()}</section>` : ''}
+${p.calc === 'paycheck' ? `<section id="states"><h2>Pick your state</h2><p>Each state page has its own tax table, salary table and local tax options.</p>${usMap()}</section>` : ''}
 ${p.body}
 ${t ? `<h2>${t.title}</h2><p>${t.intro}</p>${tbl(t.heads, t.rows)}` : ''}
 ${examples(p.examples)}
@@ -256,7 +255,7 @@ ${faq(q)}
 ${limits([...(S.limit ? [S.limit] : []), 'Tips, overtime and senior deductions on the federal return are not included. Your real federal tax may be lower.'])}
 ${sources([...S.src, FED_SRC.brackets, FED_SRC.ss, FED_SRC.es])}
 ${related(['hourly', 'quarterly', 'k401', 'car'])}
-<h2>Other states</h2>${stateGrid()}
+<h2>Other states</h2><p class="chips">${T.near.map((k) => `<a href="${stateUrl(k)}">${STATES[k].name}</a>`).join('')}<a href="${root}/paycheck-calculator/#states">All states on the map</a></p>
 </div>`,
   });
 }
